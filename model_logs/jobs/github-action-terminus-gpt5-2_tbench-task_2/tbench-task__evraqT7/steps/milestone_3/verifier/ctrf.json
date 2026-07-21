@@ -1,0 +1,50 @@
+{
+    "results": {
+        "tool": {
+            "name": "pytest",
+            "version": "8.4.1"
+        },
+        "summary": {
+            "tests": 3,
+            "passed": 2,
+            "failed": 1,
+            "skipped": 0,
+            "pending": 0,
+            "other": 0,
+            "start": 1779795820.7007613,
+            "stop": 1779795820.847333
+        },
+        "tests": [
+            {
+                "name": "test_m3.py::test_m3_report_exits_zero_and_writes_schema",
+                "status": "passed",
+                "duration": 0.031367119000037746,
+                "start": 1779795820.7271721,
+                "stop": 1779795820.7588534,
+                "retries": 0,
+                "file_path": "test_m3.py"
+            },
+            {
+                "name": "test_m3.py::test_m3_report_matches_reference",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.029854378999857545,
+                "start": 1779795820.7590983,
+                "stop": 1779795820.8055596,
+                "retries": 0,
+                "file_path": "test_m3.py",
+                "trace": "def test_m3_report_matches_reference() -> None:\n        \"\"\"Per-run stats, anomaly intervals, and summary must match reference rules.\"\"\"\n        _pipeline()\n        assert subprocess.run(\n            [\n                str(BINARY),\n                \"report\",\n                \"--cache-dir\",\n                str(CACHE),\n                \"--smooth-dir\",\n                str(SMOOTH),\n                \"--out\",\n                str(REPORT),\n            ],\n            check=True,\n            capture_output=True,\n            text=True,\n        ).returncode == 0\n        got = json.loads(REPORT.read_text(encoding=\"utf-8\"))\n        ref = report_reference(CACHE, SMOOTH)\n        run_ids = [r[\"run_id\"] for r in got[\"runs\"]]\n        assert run_ids == sorted(run_ids)\n        assert got[\"summary\"][\"total_runs\"] == ref[\"summary\"][\"total_runs\"]\n        assert got[\"summary\"][\"runs_with_anomalies\"] == ref[\"summary\"][\"runs_with_anomalies\"]\n        assert got[\"summary\"][\"total_anomaly_points\"] == ref[\"summary\"][\"total_anomaly_points\"]\n>       assert got[\"summary\"][\"worst_run_id\"] == ref[\"summary\"][\"worst_run_id\"]\nE       AssertionError: assert 'gamma' == 'run_gamma'\nE         \nE         - run_gamma\nE         + gamma\n\n/tests/test_m3.py:103: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            },
+            {
+                "name": "test_m3.py::test_m3_prior_milestones_still_pass",
+                "status": "passed",
+                "duration": 0.041148126999928536,
+                "start": 1779795820.8057783,
+                "stop": 1779795820.847139,
+                "retries": 0,
+                "file_path": "test_m3.py"
+            }
+        ]
+    }
+}

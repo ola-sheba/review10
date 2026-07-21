@@ -1,0 +1,105 @@
+New Terminal Output:
+
+root@cd023a838ea8:/app/build# python3 << 'PYEOF'
+i in range(N-2, -1, -1):
+    G = P_filt[i] @ F.T @ np.linalg.inv(P_pred[i+1])
+    x_smooth[i] = x_filt[i] + G @ (x_smooth[i+1] - x_pred[i+1])
+    P_smooth[i] = P_filt[i] + G @ (P_smooth[i+1] - P_pred[i+1]) @ G.T
+
+# Compare with C++ output
+with open('/app/data/smooth/run_alpha.json') as f:
+    out = json.load(f)
+
+max_err = 0
+for i in range(N):
+    ts = out['timesteps'][i]
+    ref_pos = x_smooth[i][0,0]
+    ref_vel = x_smooth[i][1,0]
+    ref_pos_std = math.sqrt(P_smooth[i][0,0])
+    ref_vel_std = math.sqrt(P_smooth[i][1,1])
+
+    err_pos = abs(ts['position'] - round(ref_pos, 6))
+    err_vel = abs(ts['velocity'] - round(ref_vel, 6))
+    err_ps = abs(ts['position_std'] - round(ref_pos_std, 6))
+    err_vs = abs(ts['velocity_std'] - round(ref_vel_std, 6))
+    max_err = max(max_err, err_pos, err_vel, err_ps, err_vs)
+
+print(f'Max error: {max_err}')
+print('PASS' if max_err < 1e-6 else 'FAIL')
+PYEOF
+> import json, math, numpy as np
+>
+> with open('/app/data/cache/run_alpha.json') as f:
+>     doc = json.load(f)
+>
+> meta = doc['meta']
+> dt = meta['dt']
+> q = meta['q_process']
+> r = meta['r_measurement']
+> y = np.array(doc['series']['y'])
+> N = len(y)
+>
+> F = np.array([[1, dt], [0, 1]])
+> H = np.array([[1, 0]])
+> Q = q * np.array([[dt**4/4, dt**3/2], [dt**3/2, dt**2]])
+> R = np.array([[r]])
+>
+> x = np.array([[meta['x0_position']], [meta['x0_velocity']]])
+> P = np.diag([meta['p0_position_variance'], meta['p0_velocity_variance']])
+>
+> x_filt = []
+> P_filt = []
+> x_pred = []
+> P_pred = []
+>
+> for i in range(N):
+>     # Predict
+>     xp = F @ x
+>     Pp = F @ P @ F.T + Q
+>     x_pred.append(xp)
+>     P_pred.append(Pp)
+>     # Update
+>     S = H @ Pp @ H.T + R
+>     K = Pp @ H.T @ np.linalg.inv(S)
+>     innov = y[i] - (H @ xp)[0,0]
+>     x = xp + K * innov
+>     P = (np.eye(2) - K @ H) @ Pp
+>     x_filt.append(x.copy())
+>     P_filt.append(P.copy())
+>
+> # RTS smoother
+> x_smooth = [None]*N
+> P_smooth = [None]*N
+> x_smooth[N-1] = x_filt[N-1]
+> P_smooth[N-1] = P_filt[N-1]
+>
+> for i in range(N-2, -1, -1):
+>     G = P_filt[i] @ F.T @ np.linalg.inv(P_pred[i+1])
+>     x_smooth[i] = x_filt[i] + G @ (x_smooth[i+1] - x_pred[i+1])
+>     P_smooth[i] = P_filt[i] + G @ (P_smooth[i+1] - P_pred[i+1]) @ G.T
+>
+> # Compare with C++ output
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     out = json.load(f)
+>
+> max_err = 0
+> for i in range(N):
+>     ts = out['timesteps'][i]
+>     ref_pos = x_smooth[i][0,0]
+>     ref_vel = x_smooth[i][1,0]
+>     ref_pos_std = math.sqrt(P_smooth[i][0,0])
+>     ref_vel_std = math.sqrt(P_smooth[i][1,1])
+>
+>     err_pos = abs(ts['position'] - round(ref_pos, 6))
+>     err_vel = abs(ts['velocity'] - round(ref_vel, 6))
+>     err_ps = abs(ts['position_std'] - round(ref_pos_std, 6))
+>     err_vs = abs(ts['velocity_std'] - round(ref_vel_std, 6))
+>     max_err = max(max_err, err_pos, err_vel, err_ps, err_vs)
+>
+> print(f'Max error: {max_err}')
+> print('PASS' if max_err < 1e-6 else 'FAIL')
+> PYEOF
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'numpy'
+root@cd023a838ea8:/app/build#

@@ -1,0 +1,87 @@
+Current terminal state:
+New Terminal Output:
+a']
+ok
+root@a6c24e50a649:/app/build# python3 - <<'PY'
+> import json,glob,math
+)<1e-9
+  assert abs(rr['residual_std']-round6(std))<1e-9
+  assert abs(rr['max_abs_z']-round6(max_abs))<1e-9
+  assert rr['anomaly_count']==len(iv)
+  for got,(sidx,eidx) in zip(rr['anomaly_intervals'],iv):
+    assert got['start_index']==sidx and got['end_index']==eidx
+    assert abs(got['start_t']-round6(t[sidx]))<1e-9
+    assert abs(got['end_t']-round6(t[eidx]))<1e-9
+print('report recomputation check: OK')
+PY
+>
+> def round6(x):
+>   return round(x+0.0,6)
+>
+> def intervals(absz):
+>   out=[]
+>   i=0
+>   n=len(absz)
+>   while i<n:
+>     if not (absz[i]>3.0):
+>       i+=1; continue
+>     s=i
+>     while i<n and absz[i]>3.0:
+>       i+=1
+>     e=i-1
+>     if e-s+1>=3:
+>       out.append((s,e))
+>   return out
+>
+> rep=json.load(open('/app/output/analysis_report.json'))
+> run_map={r['run_id']:r for r in rep['runs']}
+>
+> for cp in sorted(glob.glob('/app/data/cache/run_*.json')):
+>   c=json.load(open(cp))
+>   run_id=c['run_id']
+>   s=json.load(open('/app/data/smooth/'+cp.split('/')[-1]))
+>   y=c['series']['y']
+>   t=c['series']['t']
+>   pos=[ts['position'] for ts in s['timesteps']]
+>   res=[yi-pi for yi,pi in zip(y,pos)]
+>   n=len(res)
+>   mean=sum(res)/n if n else 0.0
+>   var=sum((ri-mean)**2 for ri in res)/n if n else 0.0
+>   std=math.sqrt(var)
+>   z=[0.0 if std==0 else (ri-mean)/std for ri in res]
+>   absz=[abs(zi) for zi in z]
+>   max_abs=max(absz) if absz else 0.0
+>   iv=intervals(absz)
+>   rr=run_map[run_id]
+>   assert abs(rr['residual_mean']-round6(mean))<1e-9
+>   assert abs(rr['residual_std']-round6(std))<1e-9
+>   assert abs(rr['max_abs_z']-round6(max_abs))<1e-9
+>   assert rr['anomaly_count']==len(iv)
+>   for got,(sidx,eidx) in zip(rr['anomaly_intervals'],iv):
+>     assert got['start_index']==sidx and got['end_index']==eidx
+>     assert abs(got['start_t']-round6(t[sidx]))<1e-9
+>     assert abs(got['end_t']-round6(t[eidx]))<1e-9
+> print('report recomputation check: OK')
+> PY
+report recomputation check: OK
+root@a6c24e50a649:/app/build# python3 - <<'PY'
+> import json,re
+> s=open('/app/output/analysis_report.json').read()
+> # naive check: find decimals longer than 6 after dot
+> bad=[]
+> for m in re.finditer(r'(-?\d+)\.(\d{7,})', s):
+>   bad.append(m.group(0))
+> print('long-decimal-count', len(bad))
+> print('sample', bad[:5])
+> PY
+long-decimal-count 0
+sample []
+root@a6c24e50a649:/app/build# rm -rf /tmp/smooth_out && mkdir -p /tmp/smooth_out && /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /tmp
+/smooth_out
+root@a6c24e50a649:/app/build# ls -ლა /tmp/smooth_out | head
+ls: invalid option -- ''
+Try 'ls --help' for more information.
+root@a6c24e50a649:/app/build#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

@@ -1,0 +1,96 @@
+New Terminal Output:
+
+root@c9852f753c14:/app# ls -ლა
+ls: invalid option -- ''
+Try 'ls --help' for more information.
+root@c9852f753c14:/app# find . -maxdepth 3 -type f -print
+./CMakeLists.txt
+./build/CMakeCache.txt
+./build/CMakeFiles/CMakeDirectoryInformation.cmake
+./build/CMakeFiles/CMakeOutput.log
+./build/CMakeFiles/Makefile.cmake
+./build/CMakeFiles/Makefile2
+./build/CMakeFiles/TargetDirectories.txt
+./build/CMakeFiles/cmake.check_cache
+./build/CMakeFiles/progress.marks
+./build/Makefile
+./build/cmake_install.cmake
+./build/kalman_analyzer
+./config/build_options.txt
+./config/http_defaults.txt
+./data/README.md
+./data/ref_cache_m1/run_alpha.json
+./data/ref_cache_m1/run_beta.json
+./data/ref_cache_m1/run_gamma.json
+./data/ref_cache_m1/run_delta.json
+./data/ref_cache_m1/manifest.json
+./data/smooth/run_alpha.json
+./data/smooth/run_beta.json
+./data/smooth/run_delta.json
+./data/smooth/run_gamma.json
+./data/cache/run_alpha.json
+./data/cache/run_beta.json
+./data/cache/run_delta.json
+./data/cache/run_gamma.json
+./data/cache/manifest.json
+./docs/api-reference.md
+./docs/architecture.md
+./docs/cli-reference.md
+./examples/cache_schema.json
+./examples/smooth_schema.json
+./include/kalman_analyzer/fetch.hpp
+./include/kalman_analyzer/http.hpp
+./include/kalman_analyzer/kalman.hpp
+./include/kalman_analyzer/report.hpp
+./include/kalman_analyzer/smooth.hpp
+./include/kalman_analyzer/util.hpp
+./lab_api/README.md
+./lab_api/app.py
+./lab_api/data/manifest.json
+./lab_api/data/run_alpha_meta.json
+./lab_api/data/run_alpha_series.json
+./lab_api/data/run_beta_meta.json
+./lab_api/data/run_beta_series.json
+./lab_api/data/run_delta_meta.json
+./lab_api/data/run_delta_series.json
+./lab_api/data/run_gamma_meta.json
+./lab_api/data/run_gamma_series.json
+./scripts/README.txt
+./src/fetch.cpp
+./src/http.cpp
+./src/kalman.cpp
+./src/main.cpp
+./src/report.cpp
+./src/smooth.cpp
+./src/util.cpp
+./third_party/nlohmann/json.hpp
+root@c9852f753c14:/app# file /app/build/kalman_analyzer || true
+bash: file: command not found
+root@c9852f753c14:/app# ls -la /app/build || true
+total 284
+drwxrwxrwx  3 root root    112 May 26 11:41 .
+drwxrwxrwx 13 root root    184 May 26 11:37 ..
+-rwxrwxrwx  1 root root  13469 May 26 11:37 CMakeCache.txt
+drwxrwxrwx  5 root root    244 May 26 11:41 CMakeFiles
+-rw-r--r--  1 root root  10121 May 26 11:38 Makefile
+-rwxrwxrwx  1 root root   1591 May 26 11:37 cmake_install.cmake
+-rwxr-xr-x  1 root root 257288 May 26 11:41 kalman_analyzer
+root@c9852f753c14:/app# /app/build/kalman_analyzer --help || true
+Usage:
+  kalman_analyzer fetch --base-url <url> --out-dir <path>
+  kalman_analyzer smooth --cache-dir <path> --out-dir <path>
+  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>
+root@c9852f753c14:/app# /app/build/kalman_analyzer -h || true
+Usage:
+  kalman_analyzer fetch --base-url <url> --out-dir <path>
+  kalman_analyzer smooth --cache-dir <path> --out-dir <path>
+  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>
+root@c9852f753c14:/app# rg -n "kalman_analyzer" . || true
+bash: rg: command not found
+root@c9852f753c14:/app# rg -n "subcommand|argparse|click|typer|clap|structopt" . || true
+bash: rg: command not found
+root@c9852f753c14:/app# rg -n "smooth" . || true
+bash: rg: command not found
+root@c9852f753c14:/app# rg -n "cache-dir|smooth-dir|out" . || true
+bash: rg: command not found
+root@c9852f753c14:/app#

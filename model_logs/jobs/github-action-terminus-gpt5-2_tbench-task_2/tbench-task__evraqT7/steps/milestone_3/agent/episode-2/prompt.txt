@@ -1,0 +1,41 @@
+Current Terminal Screen:
+drwxr-xr-x  2 root root 114 May 26 11:41 cache
+drwxr-xr-x  2 root root 114 May 26 11:39 ref_cache_m1
+drwxr-xr-x  2 root root  93 May 26 11:41 smooth
+root@0e093f4f42d1:/app# find /app/data/cache -maxdepth 1 -type f -name 'run_*.json' | head
+/app/data/cache/run_alpha.json
+/app/data/cache/run_beta.json
+/app/data/cache/run_delta.json
+/app/data/cache/run_gamma.json
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json,glob
+> p=sorted(glob.glob('/app/data/cache/run_*.json'))[0]
+> print('sample cache:',p)
+> obj=json.load(open(p))
+> print(obj.keys())
+> print('series keys',obj['series'].keys())
+> print('len t',len(obj['series']['t']),'len y',len(obj['series']['y']))
+> PY
+sample cache: /app/data/cache/run_alpha.json
+dict_keys(['fetched_at_utc', 'meta', 'run_id', 'series'])
+series keys dict_keys(['t', 'y'])
+len t 60 len y 60
+root@0e093f4f42d1:/app# find /app/data/smooth -maxdepth 1 -type f | head
+/app/data/smooth/run_alpha.json
+/app/data/smooth/run_beta.json
+/app/data/smooth/run_delta.json
+/app/data/smooth/run_gamma.json
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json,glob,os
+> p=sorted(glob.glob('/app/data/smooth/*.json'))[0]
+> print('sample smooth:',os.path.basename(p))
+> obj=json.load(open(p))
+> print(obj.keys())
+> print('timesteps len',len(obj.get('timesteps',[])))
+> print('timestep keys',obj['timesteps'][0].keys())
+> PY
+sample smooth: run_alpha.json
+dict_keys(['run_id', 'sample_rate_hz', 'timesteps'])
+timesteps len 60
+timestep keys dict_keys(['position', 'position_std', 't', 'velocity', 'velocity_std', 'y'])
+root@0e093f4f42d1:/app#

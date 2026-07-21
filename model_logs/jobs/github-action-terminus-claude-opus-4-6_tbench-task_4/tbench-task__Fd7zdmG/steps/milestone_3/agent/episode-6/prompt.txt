@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>
+>         if (!rr.anomaly_intervals.empty()) {
+>             runs_with_anomalies++;
+>         }
+>
+>         if (rr.max_abs_z > worst_max_abs_z ||
+>             (rr.max_abs_z == worst_max_abs_z && (worst_run_id.empty() || rr.run_id < worst_run_id))) {
+>             worst_max_abs_z = rr.max_abs_z;
+>             worst_run_id = rr.run_id;
+>         }
+>
+>         runs_arr.push_back(run_obj);
+>     }
+>
+>     report["runs"] = runs_arr;
+>
+>     json summary;
+>     summary["total_runs"] = total_runs;
+>     summary["runs_with_anomalies"] = runs_with_anomalies;
+>     summary["total_anomaly_points"] = total_anomaly_points;
+>     summary["worst_run_id"] = worst_run_id;
+>     report["summary"] = summary;
+>
+>     // Write output
+>     std::ofstream ofs(out_path);
+>     if (!ofs.is_open()) {
+>         std::cerr << "Cannot write " << out_path << "\n";
+>         return 1;
+>     }
+>     ofs << report.dump(2);
+>     ofs.close();
+>
+>     return 0;
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@affc6b86fa32:/app/build# cd /app/build && make -j$(nproc) 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+

@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>             json intervals_arr = json::array();
+>             for (const auto &ai : r.anomaly_intervals) {
+>                 json ai_obj;
+>                 ai_obj["start_index"] = ai.start_index;
+>                 ai_obj["end_index"] = ai.end_index;
+>                 ai_obj["start_t"] = round6(ai.start_t);
+>                 ai_obj["end_t"] = round6(ai.end_t);
+>                 intervals_arr.push_back(ai_obj);
+>             }
+>             run_obj["anomaly_intervals"] = intervals_arr;
+>             runs_arr.push_back(run_obj);
+>         }
+>         output["runs"] = runs_arr;
+>
+>         json summary;
+>         summary["total_runs"] = total_runs;
+>         summary["runs_with_anomalies"] = runs_with_anomalies;
+>         summary["total_anomaly_points"] = total_anomaly_points;
+>         summary["worst_run_id"] = worst_run_id;
+>         output["summary"] = summary;
+>
+>         // Write output
+>         std::ofstream ofs(out_path);
+>         if (!ofs) {
+>             std::cerr << "Cannot write to " << out_path << "\n";
+>             return 1;
+>         }
+>         ofs << output.dump(2) << "\n";
+>         ofs.close();
+>
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "report error: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@df83404faf07:/app/build#

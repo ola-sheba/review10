@@ -1,0 +1,14 @@
+{
+  "analysis": "Missing `#include <set>`. Simple fix needed.",
+  "plan": "Add the missing include and rebuild.",
+  "commands": [
+    {
+      "keystrokes": "sed -i '11a #include <set>' /app/src/fetch.cpp\n",
+      "duration": 0.2
+    },
+    {
+      "keystrokes": "cmake --build /app/build --target kalman_analyzer -j\"$(nproc)\" 2>&1\n",
+      "duration": 10.0
+    }
+  ]
+}

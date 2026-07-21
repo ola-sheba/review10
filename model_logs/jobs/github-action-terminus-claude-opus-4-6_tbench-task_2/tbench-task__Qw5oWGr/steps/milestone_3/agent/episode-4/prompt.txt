@@ -1,0 +1,90 @@
+New Terminal Output:
+
+root@cd023a838ea8:/app/build# cat /app/data/smooth/run_alpha.json | head -80
+{
+  "run_id": "run_alpha",
+  "sample_rate_hz": 10.0,
+  "timesteps": [
+    {
+      "position": -0.117853,
+      "position_std": 0.158384,
+      "t": 0.0,
+      "velocity": 0.26764,
+      "velocity_std": 0.076107,
+      "y": -0.085245
+    },
+    {
+      "position": -0.091084,
+      "position_std": 0.153112,
+      "t": 0.1,
+      "velocity": 0.26774,
+      "velocity_std": 0.074849,
+      "y": -0.087291
+    },
+    {
+      "position": -0.064305,
+      "position_std": 0.148024,
+      "t": 0.2,
+      "velocity": 0.267844,
+      "velocity_std": 0.07358,
+      "y": -0.035855
+    },
+    {
+      "position": -0.037515,
+      "position_std": 0.143125,
+      "t": 0.3,
+      "velocity": 0.267954,
+      "velocity_std": 0.072304,
+      "y": 0.460299
+    },
+    {
+      "position": -0.010713,
+      "position_std": 0.138421,
+      "t": 0.4,
+      "velocity": 0.268085,
+      "velocity_std": 0.071028,
+      "y": -0.015482
+    },
+    {
+      "position": 0.016104,
+      "position_std": 0.133913,
+      "t": 0.5,
+      "velocity": 0.26825,
+      "velocity_std": 0.069756,
+      "y": -0.810846
+    },
+    {
+      "position": 0.042938,
+      "position_std": 0.129605,
+      "t": 0.6,
+      "velocity": 0.268427,
+      "velocity_std": 0.068493,
+      "y": 0.286602
+    },
+    {
+      "position": 0.069789,
+      "position_std": 0.125498,
+      "t": 0.7,
+      "velocity": 0.268598,
+      "velocity_std": 0.067244,
+      "y": -0.053159
+    },
+    {
+      "position": 0.096657,
+      "position_std": 0.121596,
+      "t": 0.8,
+      "velocity": 0.268768,
+      "velocity_std": 0.066014,
+      "y": -0.008354
+    },
+    {
+      "position": 0.123542,
+      "position_std": 0.117898,
+      "t": 0.9,
+root@cd023a838ea8:/app/build# cat /app/data/cache/run_alpha.json | wc -l
+143
+root@cd023a838ea8:/app/build# ls /app/third_party/
+nlohmann
+root@cd023a838ea8:/app/build# ls /app/include/kalman_analyzer/
+fetch.hpp  http.hpp  kalman.hpp  report.hpp  smooth.hpp  util.hpp
+root@cd023a838ea8:/app/build#

@@ -1,0 +1,41 @@
+Current Terminal Screen:
+
+}  // namespace kalman_analyzer
+root@b2f19744462c:/app/build# sed -n '1,220p' /app/include/kalman_analyzer/util.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+double round6(double v);
+nlohmann::json round_json6(const nlohmann::json &value);
+std::string utc_now_iso();
+
+}  // namespace kalman_analyzer
+root@b2f19744462c:/app/build# sed -n '1,120p' /app/include/kalman_analyzer/report.hpp
+#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+               const std::string &out_path);
+
+}  // namespace kalman_analyzer
+root@b2f19744462c:/app/build# sed -n '1,120p' /app/src/report.cpp
+#include "kalman_analyzer/report.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &, const std::string &, const std::string &) {
+    std::cerr << "report not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+root@b2f19744462c:/app/build#

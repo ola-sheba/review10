@@ -1,0 +1,41 @@
+Current Terminal Screen:
+      "velocity": 0.26888,
+      "velocity_std": 0.067299,
+      "y": -0.053159
+    },
+    {
+      "position": 0.096101,
+      "position_std": 0.121664,
+      "t": 0.8,
+      "velocity": 0.269044,
+      "velocity_std": 0.066067,
+      "y": -0.008354
+    },
+    {
+      "position": 0.123013,
+      "position_std": 0.117959,
+      "t": 0.9,
+root@df83404faf07:/app/build# ls /app/third_party/
+nlohmann
+root@df83404faf07:/app/build# cat /app/CMakeLists.txt
+cmake_minimum_required(VERSION 3.16)
+project(kalman_analyzer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(CURL REQUIRED)
+
+add_executable(kalman_analyzer
+    src/main.cpp
+    src/http.cpp
+    src/fetch.cpp
+    src/kalman.cpp
+    src/smooth.cpp
+    src/report.cpp
+    src/util.cpp
+)
+
+target_include_directories(kalman_analyzer PRIVATE include third_party)
+target_link_libraries(kalman_analyzer PRIVATE CURL::libcurl)
+root@df83404faf07:/app/build#

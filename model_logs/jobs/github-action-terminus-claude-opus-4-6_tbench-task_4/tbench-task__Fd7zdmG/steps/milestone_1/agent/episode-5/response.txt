@@ -1,0 +1,22 @@
+{
+  "analysis": "The fetch command works perfectly:\n1. Exit code 0\n2. manifest.json has all required fields (api_version, seed, run_count, run_ids sorted, fetched_at_utc)\n3. Per-run files have run_id, meta, series, fetched_at_utc\n4. All timestamps are consistent\n5. Only expected files in the directory (the README.md was cleaned up)\n\nLet me do a quick verification by comparing API responses with cached data and testing re-fetch reproducibility.",
+  "plan": "Verify the cached data matches the live API, and test that re-fetching after deleting reproduces the same data.",
+  "commands": [
+    {
+      "keystrokes": "curl -s http://127.0.0.1:5000/api/v1/experiments/run_alpha/meta | python3 -m json.tool > /tmp/api_meta.json && python3 -c \"import json; cached=json.load(open('/app/data/cache/run_alpha.json')); api=json.load(open('/tmp/api_meta.json')); print('meta match:', cached['meta'] == api)\"\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "curl -s http://127.0.0.1:5000/api/v1/experiments/run_alpha/series | python3 -m json.tool > /tmp/api_series.json && python3 -c \"import json; cached=json.load(open('/app/data/cache/run_alpha.json')); api=json.load(open('/tmp/api_series.json')); print('series match:', cached['series'] == api)\"\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache && echo \"Re-fetch exit: $?\"\n",
+      "duration": 5.0
+    },
+    {
+      "keystrokes": "ls /app/data/cache/\n",
+      "duration": 0.3
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+Current Terminal Screen:
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.669774,
+      "residual_mean": 0.000448,
+      "residual_std": 0.842371,
+      "run_id": "beta"
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.795249,
+      "residual_mean": 0.00101,
+      "residual_std": 0.776736,
+      "run_id": "delta"
+    },
+    {
+      "anomaly_count": 1,
+      "anomaly_intervals": [
+        {
+          "end_index": 27.0,
+          "end_t": 1.35,
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json,re
+> p='/app/output/analysis_report.json'
+> r=json.load(open(p))
+> assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", r['generated_at_utc'])
+> print('runs sorted:', [x['run_id'] for x in r['runs']])
+> print('summary:', r['summary'])
+> for run in r['runs']:
+>     print(run['run_id'], 'anomalies', run['anomaly_count'], 'max_abs_z', run['max_abs_z'])
+> PY
+runs sorted: ['alpha', 'beta', 'delta', 'gamma']
+summary: {'runs_with_anomalies': 2, 'total_anomaly_points': 6, 'total_runs': 4, 'worst_run_id': 'gamma'}
+alpha anomalies 1 max_abs_z 3.910729
+beta anomalies 0 max_abs_z 2.669774
+delta anomalies 0 max_abs_z 2.795249
+gamma anomalies 1 max_abs_z 4.423743
+root@0e093f4f42d1:/app#

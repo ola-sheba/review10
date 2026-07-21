@@ -1,0 +1,51 @@
+{
+  "analysis": "`fetch` is currently a stub: /app/src/fetch.cpp prints \"fetch not implemented\" and returns 1, producing no files. HTTP GET helper exists via libcurl and util helpers exist (utc timestamp + rounding). We need to fully implement `run_fetch(base_url, out_dir)` to call the 3 API endpoints, write per-run JSON cache files and manifest.json, ensure a single shared fetched_at_utc, sort run_ids, and enforce output dir hygiene (only manifest + run files). Then rebuild and re-run to confirm exit 0 and correct outputs.",
+  "plan": "1) Inspect main/CLI parsing to confirm exit-code handling and how run_fetch is called. 2) Implement fetch.cpp: validate args already handled by main; inside run_fetch perform: GET /api/v1/experiments, parse JSON, extract api_version, seed, list of run_ids; generate fetched_at_utc once. Ensure out_dir exists; write to a temporary staging directory, and on success replace out_dir contents (directory hygiene) by deleting everything in out_dir then moving staged files in (or delete out_dir and rename staging). For each run_id, GET meta and series endpoints, parse as JSON, and write {run_id}.json with required fields and exact meta/series bodies. After all runs, write manifest.json with required fields and sorted run_ids. Return 0 on success; catch exceptions and return 1. 3) Rebuild and run the fetch command; list cache dir; pretty-print manifest and one run file; spot-check fetched_at_utc consistency.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/main.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,220p' /app/docs/cli-reference.md\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat > /app/src/fetch.cpp <<'CPP'\n#include \"kalman_analyzer/fetch.hpp\"\n\n#include \"kalman_analyzer/http.hpp\"\n#include \"kalman_analyzer/util.hpp\"\n\n#include <algorithm>\n#include <exception>\n#include <filesystem>\n#include <fstream>\n#include <iostream>\n#include <stdexcept>\n#include <string>\n#include <vector>\n\n#include <nlohmann/json.hpp>\n\nnamespace fs = std::filesystem;\n\nnamespace kalman_analyzer {\nnamespace {\n\nstd::string join_url(const std::string &base, const std::string &path) {\n    if (base.empty()) return path;\n    if (base.back() == '/' && !path.empty() && path.front() == '/') {\n        return base.substr(0, base.size() - 1) + path;\n    }\n    if (base.back() != '/' && !path.empty() && path.front() != '/') {\n        return base + \"/\" + path;\n    }\n    return base + path;\n}\n\nvoid write_json_file(const fs::path &p, const nlohmann::json &j) {\n    fs::create_directories(p.parent_path());\n    std::ofstream ofs(p);\n    if (!ofs) {\n        throw std::runtime_error(\"failed to open file for write: \" + p.string());\n    }\n    ofs << j.dump(2) << \"\\n\";\n    if (!ofs) {\n        throw std::runtime_error(\"failed to write file: \" + p.string());\n    }\n}\n\nvoid remove_all_children(const fs::path &dir) {\n    if (!fs::exists(dir)) return;\n    for (const auto &entry : fs::directory_iterator(dir)) {\n        fs::remove_all(entry.path());\n    }\n}\n\n}  // namespace\n\nint run_fetch(const std::string &base_url, const std::string &out_dir) {\n    try {\n        if (base_url.empty() || out_dir.empty()) {\n            // main.cpp should handle usage errors; treat as operational safety.\n            std::cerr << \"missing required arguments\\n\";\n            return 2;\n        }\n\n        const std::string fetched_at = utc_now_iso();\n\n        // 1) list experiments\n        const std::string list_body = http_get(join_url(base_url, \"/api/v1/experiments\"));\n        const nlohmann::json list_json = nlohmann::json::parse(list_body);\n\n        const std::string api_version = list_json.at(\"api_version\").get<std::string>();\n        const int seed = list_json.at(\"seed\").get<int>();\n        const auto &runs = list_json.at(\"runs\");\n        if (!runs.is_array()) {\n            throw std::runtime_error(\"runs is not an array\");\n        }\n\n        std::vector<std::string> run_ids;\n        run_ids.reserve(runs.size());\n        for (const auto &r : runs) {\n            run_ids.push_back(r.at(\"run_id\").get<std::string>());\n        }\n        std::sort(run_ids.begin(), run_ids.end());\n\n        const fs::path out_path(out_dir);\n        fs::create_directories(out_path);\n\n        // Stage writes to a temporary directory, then swap into place for hygiene.\n        const fs::path stage = out_path.parent_path() / (out_path.filename().string() + \".tmp\");\n        if (fs::exists(stage)) {\n            fs::remove_all(stage);\n        }\n        fs::create_directories(stage);\n\n        // 2) per-run files\n        for (const auto &run_id : run_ids) {\n            const std::string meta_body = http_get(join_url(base_url, \"/api/v1/experiments/\" + run_id + \"/meta\"));\n            const std::string series_body = http_get(join_url(base_url, \"/api/v1/experiments/\" + run_id + \"/series\"));\n\n            const nlohmann::json meta_json = nlohmann::json::parse(meta_body);\n            const nlohmann::json series_json = nlohmann::json::parse(series_body);\n\n            nlohmann::json cache = nlohmann::json::object();\n            cache[\"run_id\"] = run_id;\n            cache[\"meta\"] = meta_json;     // exact body\n            cache[\"series\"] = series_json; // exact body\n            cache[\"fetched_at_utc\"] = fetched_at;\n\n            write_json_file(stage / (run_id + \".json\"), cache);\n        }\n\n        // 3) manifest\n        nlohmann::json manifest = nlohmann::json::object();\n        manifest[\"fetched_at_utc\"] = fetched_at;\n        manifest[\"api_version\"] = api_version;\n        manifest[\"seed\"] = seed;\n        manifest[\"run_count\"] = static_cast<int>(run_ids.size());\n        manifest[\"run_ids\"] = run_ids;\n        write_json_file(stage / \"manifest.json\", manifest);\n\n        // 4) hygiene: ensure output dir contains only staged files\n        remove_all_children(out_path);\n        for (const auto &entry : fs::directory_iterator(stage)) {\n            fs::rename(entry.path(), out_path / entry.path().filename());\n        }\n        fs::remove_all(stage);\n\n        return 0;\n    } catch (const std::exception &e) {\n        std::cerr << \"fetch failed: \" << e.what() << \"\\n\";\n        return 1;\n    }\n}\n\n}  // namespace kalman_analyzer\nCPP\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release\n",
+      "duration": 2.0
+    },
+    {
+      "keystrokes": "cmake --build /app/build --target kalman_analyzer -j\"$(nproc)\"\n",
+      "duration": 5.0
+    },
+    {
+      "keystrokes": "rm -rf /app/data/cache && mkdir -p /app/data/cache\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "/app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache; echo \"exit_code=$?\"\n",
+      "duration": 3.0
+    },
+    {
+      "keystrokes": "ls -la /app/data/cache\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat /app/data/cache/manifest.json | python3 -m json.tool\n",
+      "duration": 0.5
+    },
+    {
+      "keystrokes": "python3 - <<'PY'\nimport json,glob,os\nm=json.load(open('/app/data/cache/manifest.json'))\nrun_ids=m['run_ids']\nfa=m['fetched_at_utc']\nprint('manifest run_count',m['run_count'],'len(run_ids)',len(run_ids))\nprint('sorted',run_ids==sorted(run_ids))\nfiles=sorted([os.path.basename(p) for p in glob.glob('/app/data/cache/*.json')])\nprint('json_files',files)\n# check per-run\nok=True\nfor rid in run_ids:\n  p=f'/app/data/cache/{rid}.json'\n  j=json.load(open(p))\n  if j.get('run_id')!=rid: ok=False\n  if j.get('fetched_at_utc')!=fa: ok=False\n  if 'meta' not in j or 'series' not in j: ok=False\nprint('basic_checks_ok',ok)\nPY\n",
+      "duration": 0.5
+    },
+    {
+      "keystrokes": "rid=$(python3 -c 'import json;print(json.load(open(\"/app/data/cache/manifest.json\"))[\"run_ids\"][0])'); echo \"sample=$rid\"; diff -u <(curl -sS http://127.0.0.1:5000/api/v1/experiments/$rid/meta | python3 -m json.tool) <(python3 -c 'import json,sys; j=json.load(open(f\"/app/data/cache/{sys.argv[1]}.json\")); import json as J; print(J.dumps(j[\"meta\"], indent=4, sort_keys=True))' \"$rid\") | head\n",
+      "duration": 1.0
+    }
+  ],
+  "task_complete": false
+}

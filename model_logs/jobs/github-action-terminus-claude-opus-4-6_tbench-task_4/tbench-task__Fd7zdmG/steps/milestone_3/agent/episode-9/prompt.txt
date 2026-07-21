@@ -1,0 +1,9 @@
+New Terminal Output:
+a"
+  }
+}root@affc6b86fa32:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /tmp/smooth_test
+root@affc6b86fa32:/app/build# echo "smooth exit: $?"
+smooth exit: 0
+root@affc6b86fa32:/app/build# ls /tmp/smooth_test/
+run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@affc6b86fa32:/app/build#

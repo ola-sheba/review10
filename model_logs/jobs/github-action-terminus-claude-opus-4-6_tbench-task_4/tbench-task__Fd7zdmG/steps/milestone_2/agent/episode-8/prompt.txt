@@ -1,0 +1,103 @@
+New Terminal Output:
+
+root@affc6b86fa32:/app/build# python3 << 'PYEOF'
+> import json
+>
+> def mat_mult(A, B):
+>     return [[A[0][0]*B[0][0]+A[0][1]*B[1][0], A[0][0]*B[0][1]+A[0][1]*B[1][1]],
+>             [A[1][0]*B[0][0]+A[1][1]*B[1][0], A[1][0]*B[0][1]+A[1][1]*B[1][1]]]
+>
+> def mat_vec(A, v):
+>     return [A[0][0]*v[0]+A[0][1]*v[1], A[1][0]*v[0]+A[1][1]*v[1]]
+>
+> def mat_add(A, B):
+>     return [[A[0][0]+B[0][0], A[0][1]+B[0][1]], [A[1][0]+B[1][0], A[1][1]+B[1][1]]]
+>
+> def mat_sub(A, B):
+>     return [[A[0][0]-B[0][0], A[0][1]-B[0][1]], [A[1][0]-B[1][0], A[1][1]-B[1][1]]]
+>
+> def mat_trans(A):
+>     return [[A[0][0], A[1][0]], [A[0][1], A[1][1]]]
+>
+> def mat_inv(A):
+>     det = A[0][0]*A[1][1] - A[0][1]*A[1][0]
+>     return [[A[1][1]/det, -A[0][1]/det], [-A[1][0]/det, A[0][0]/det]]
+>
+> import math
+>
+> for run_name in ['run_alpha', 'run_beta', 'run_gamma', 'run_delta']:
+>     with open(f'/app/data/cache/{run_name}.json') as f:
+>         cache = json.load(f)
+>     meta = cache['meta']
+>     y_arr = cache['series']['y']
+>     N = meta['n_timesteps']
+>     dt = meta['dt']
+>     q = meta['q_process']
+>     r = meta['r_measurement']
+>
+>     F = [[1, dt], [0, 1]]
+>     Ft = mat_trans(F)
+>     Q = [[q*dt**4/4, q*dt**3/2], [q*dt**3/2, q*dt**2]]
+>
+>     x = [meta['x0_position'], meta['x0_velocity']]
+>     P = [[meta['p0_position_variance'], 0], [0, meta['p0_velocity_variance']]]
+>
+>     x_filt = []
+>     P_filt = []
+>
+>     for i in range(N):
+>         if i == 0:
+>             x_pred = x[:]
+>             P_pred = [row[:] for row in P]
+>         else:
+>             x_pred = mat_vec(F, x_filt[i-1])
+>             P_pred = mat_add(mat_mult(F, mat_mult(P_filt[i-1], Ft)), Q)
+>
+>         S = P_pred[0][0] + r
+>         K0 = P_pred[0][0] / S
+>         K1 = P_pred[1][0] / S
+>         innov = y_arr[i] - x_pred[0]
+>         x_upd = [x_pred[0] + K0*innov, x_pred[1] + K1*innov]
+>         IKH = [[1-K0, 0], [-K1, 1]]
+>         P_upd = mat_mult(IKH, P_pred)
+>         x_filt.append(x_upd)
+>         P_filt.append(P_upd)
+>
+>     x_smooth = [None]*N
+>     P_smooth = [None]*N
+>     x_smooth[N-1] = x_filt[N-1]
+>     P_smooth[N-1] = P_filt[N-1]
+>
+>     for i in range(N-2, -1, -1):
+>         P_pred_next = mat_add(mat_mult(F, mat_mult(P_filt[i], Ft)), Q)
+>         C = mat_mult(mat_mult(P_filt[i], Ft), mat_inv(P_pred_next))
+>         x_pred_next = mat_vec(F, x_filt[i])
+>         diff_x = [x_smooth[i+1][0]-x_pred_next[0], x_smooth[i+1][1]-x_pred_next[1]]
+>         Cdiff = mat_vec(C, diff_x)
+>         x_smooth[i] = [x_filt[i][0]+Cdiff[0], x_filt[i][1]+Cdiff[1]]
+>         Pdiff = mat_sub(P_smooth[i+1], P_pred_next)
+>         Ct = mat_trans(C)
+>         P_smooth[i] = mat_add(P_filt[i], mat_mult(mat_mult(C, Pdiff), Ct))
+>
+>     with open(f'/app/data/smooth/{run_name}.json') as f:
+>         smooth = json.load(f)
+>
+>     max_err = 0
+>     for i in range(N):
+>         ts = smooth['timesteps'][i]
+>         pos_err = abs(ts['position'] - round(x_smooth[i][0], 6))
+>         vel_err = abs(ts['velocity'] - round(x_smooth[i][1], 6))
+>         pstd_err = abs(ts['position_std'] - round(math.sqrt(P_smooth[i][0][0]), 6))
+>         vstd_err = abs(ts['velocity_std'] - round(math.sqrt(P_smooth[i][1][1]), 6))
+>         max_err = max(max_err, pos_err, vel_err, pstd_err, vstd_err)
+>
+>     if max_err < 1e-9:
+>         print(f"{run_name}: PERFECT MATCH (max_err={max_err})")
+>     else:
+>         print(f"{run_name}: MISMATCH (max_err={max_err})")
+> PYEOF
+run_alpha: PERFECT MATCH (max_err=0)
+run_beta: PERFECT MATCH (max_err=0)
+run_gamma: PERFECT MATCH (max_err=0)
+run_delta: PERFECT MATCH (max_err=0)
+root@affc6b86fa32:/app/build#

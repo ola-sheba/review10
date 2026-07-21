@@ -1,0 +1,46 @@
+New Terminal Output:
+ma"
+  }
+}
+root@df83404faf07:/app/build# python3 << 'EOF'
+> import json
+> import math
+>
+> # Load cache and smooth for run_alpha
+> with open('/app/data/cache/run_alpha.json') as f:
+>     cache = json.load(f)
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     smooth = json.load(f)
+>
+> y = cache['series']['y']
+> t = cache['series']['t']
+> positions = [ts['position'] for ts in smooth['timesteps']]
+>
+> N = len(y)
+> residuals = [y[i] - positions[i] for i in range(N)]
+>
+> mean = sum(residuals) / N
+> var = sum((r - mean)**2 for r in residuals) / N
+> std = math.sqrt(var)
+>
+> print(f"run_alpha: mean={mean:.6f}, std={std:.6f}")
+>
+> # z-scores
+> z = [(r - mean) / std if std != 0 else 0 for r in residuals]
+> max_abs_z = max(abs(zi) for zi in z)
+> print(f"max_abs_z={max_abs_z:.6f}")
+>
+> # Find anomalies
+> print("z-scores > 3:")
+> for i, zi in enumerate(z):
+>     if abs(zi) > 3:
+>         print(f"  i={i}, z={zi:.6f}, t={t[i]}")
+>
+> EOF
+run_alpha: mean=-0.000692, std=1.068094
+max_abs_z=3.910516
+z-scores > 3:
+  i=40, z=3.820786, t=4.0
+  i=41, z=3.694935, t=4.1
+  i=42, z=3.910516, t=4.2
+root@df83404faf07:/app/build#

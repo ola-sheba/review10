@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>         summary["worst_run_id"] = worst_run_id;
+>         report["summary"] = summary;
+>
+>         report = round_json6(report);
+>
+>         if (outp.has_parent_path()) fs::create_directories(outp.parent_path());
+>         write_file_all(outp, report.dump(2) + "\n");
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "report failed: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> CPP
+root@c9852f753c14:/app# cmake --build build -j 2
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@c9852f753c14:/app# mkdir -p /app/output
+root@c9852f753c14:/app# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json
+> p='/app/output/analysis_report.json'
+> obj=json.load(open(p))
+> print(obj['generated_at_utc'])
+> print('runs sorted:', [r['run_id'] for r in obj['runs']])
+> print('summary:', obj['summary'])
+> for r in obj['runs']:
+>     ints=r['anomaly_intervals']
+>     if ints:
+>         print(r['run_id'],'intervals',ints)
+> PY
+2026-05-26T11:43:56Z
+runs sorted: ['run_alpha', 'run_beta', 'run_delta', 'run_gamma']
+summary: {'runs_with_anomalies': 2.0, 'total_anomaly_points': 6.0, 'total_runs': 4.0, 'worst_run_id': 'run_gamma'}
+run_alpha intervals [{'end_index': 42.0, 'end_t': 4.2, 'start_index': 40.0, 'start_t': 4.0}]
+run_gamma intervals [{'end_index': 27.0, 'end_t': 1.35, 'start_index': 25.0, 'start_t': 1.25}]
+root@c9852f753c14:/app#

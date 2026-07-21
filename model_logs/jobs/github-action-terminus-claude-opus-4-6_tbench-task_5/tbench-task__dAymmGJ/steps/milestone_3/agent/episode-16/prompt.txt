@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>         int total_runs = (int)runs.size();
+>         int runs_with_anomalies = 0;
+>         int total_anomaly_points = 0;
+>         std::string worst_run_id;
+>         double worst_max_abs_z = -1.0;
+>
+>         for (const auto &r : runs) {
+>             if (!r.anomaly_intervals.empty()) {
+>                 runs_with_anomalies++;
+>             }
+>             for (const auto &ai : r.anomaly_intervals) {
+>                 total_anomaly_points += (ai.end_index - ai.start_index + 1);
+>             }
+>             if (r.max_abs_z > worst_max_abs_z ||
+>                 (r.max_abs_z == worst_max_abs_z && (worst_run_id.empty() || r.run_id < worst_run_id))) {
+>                 worst_max_abs_z = r.max_abs_z;
+>                 worst_run_id = r.run_id;
+>             }
+>         }
+>
+>         // Write output
+>         std::ofstream ofs(out_path);
+>         if (!ofs) {
+>             std::cerr << "Cannot write to " << out_path << "\n";
+>             return 1;
+>         }
+>         write_json_report(ofs, utc_now_iso(), runs, total_runs,
+>                           runs_with_anomalies, total_anomaly_points, worst_run_id);
+>         ofs.close();
+>
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "report error: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@df83404faf07:/app/build#

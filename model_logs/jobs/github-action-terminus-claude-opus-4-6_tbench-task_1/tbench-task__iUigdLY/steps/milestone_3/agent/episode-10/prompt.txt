@@ -1,0 +1,13 @@
+New Terminal Output:
+ OK: 0
+root@63ebf5789227:/app/build# cd /app/lab_api && python3 app.py &
+[1] 2779
+root@63ebf5789227:/app/build#  * Serving Flask app 'app'
+ * Debug mode: off
+Address already in use
+Port 5000 is in use by another program. Either identify and stop that program, or start the server with a different port.
+/app/build/kalman_analyzer fetch --base-url http://localhost:8080 --out-dir /tmp/test_cache && echo "FETCH OK" || echo "FETCH FAILED"
+fetch error: curl perform failed
+[1]+  Exit 1                  cd /app/lab_api && python3 app.py
+FETCH FAILED
+root@63ebf5789227:/app/build#

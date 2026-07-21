@@ -1,0 +1,7 @@
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+[ 25%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+[ 25%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o
+[ 37%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer

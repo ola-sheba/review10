@@ -1,0 +1,41 @@
+Current Terminal Screen:
+> +        // Round all numeric values to 6 decimals.
+> +        report = round_json6(report);
+> +
+> +        std::ofstream out(out_path);
+> +        if (!out) {
+> +            std::cerr << "failed to open out file: " << out_path << "\n";
+> +            return 1;
+> +        }
+> +        out << report.dump(2) << "\n";
+> +        return 0;
+> +    } catch (const std::exception &e) {
+> +        std::cerr << "report failed: " << e.what() << "\n";
+> +        return 1;
+> +    }
+>  }
+>
+>  }  // namespace kalman_analyzer
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@b836ad0a49f7:/app# cd /app/build && make -j2
+[100%] Built target kalman_analyzer
+root@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+report not implemented
+root@b836ad0a49f7:/app/build# python3 - <<'PY'
+> import json
+> p='/app/output/analysis_report.json'
+> with open(p) as f: j=json.load(f)
+> print('keys', j.keys())
+> print('generated_at_utc', j.get('generated_at_utc'))
+> print('runs', len(j.get('runs',[])))
+> print('summary', j.get('summary'))
+> print('first run_id', j['runs'][0]['run_id'] if j.get('runs') else None)
+> PY
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/app/output/analysis_report.json'
+root@b836ad0a49f7:/app/build# cat /app/output/analysis_report.json | head -n 80
+cat: /app/output/analysis_report.json: No such file or directory
+root@b836ad0a49f7:/app/build#

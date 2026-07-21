@@ -1,0 +1,18 @@
+{
+  "analysis": "The build succeeded and the report is generated with all floats properly formatted to 6 decimal places (e.g., `2.669520`, `0.995500`, `1.350000`). Let me verify the full output from the beginning and confirm it's valid JSON.",
+  "plan": "Verify the full output JSON is valid and check the beginning of the file.",
+  "commands": [
+    {
+      "keystrokes": "python3 -c \"import json; d=json.load(open('/app/output/analysis_report.json')); print('Valid JSON'); print('Keys:', list(d.keys())); print('generated_at_utc:', d['generated_at_utc']); print('num runs:', len(d['runs'])); print('summary:', d['summary'])\"\n",
+      "duration": 0.5
+    },
+    {
+      "keystrokes": "head -30 /app/output/analysis_report.json\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "/app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth && echo \"smooth OK\"\n",
+      "duration": 2.0
+    }
+  ]
+}

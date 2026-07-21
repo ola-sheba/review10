@@ -1,0 +1,32 @@
+Current terminal state:
+New Terminal Output:
+
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json,urllib.request
+> base='http://127.0.0.1:5000'
+> manifest=json.load(open('/app/data/cache/manifest.json'))
+> run_id=manifest['run_ids'][0]
+> cache=json.load(open(f'/app/data/cache/{run_id}.json'))
+>
+> meta_live=json.load(urllib.request.urlopen(f'{base}/api/v1/experiments/{run_id}/meta'))
+> series_live=json.load(urllib.request.urlopen(f'{base}/api/v1/experiments/{run_id}/series'))
+>
+> print('run_id',run_id)
+> print('meta_match', cache['meta']==meta_live)
+> print('series_match', cache['series']==series_live)
+> print('t_len',len(cache['series']['t']),'y_len',len(cache['series']['y']))
+> PY
+run_id run_alpha
+meta_match True
+series_match True
+t_len 60 y_len 60
+root@0e093f4f42d1:/app# find /app/data/cache -maxdepth 1 -mindepth 1 -printf '%f\n' | sort
+manifest.json
+run_alpha.json
+run_beta.json
+run_delta.json
+run_gamma.json
+root@0e093f4f42d1:/app#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

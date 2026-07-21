@@ -1,0 +1,250 @@
+New Terminal Output:
+
+root@0e093f4f42d1:/app# sed -n '1,200p' /app/include/kalman_analyzer/smooth.hpp
+#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_smooth(const std::string &cache_dir, const std::string &out_dir);
+
+}  // namespace kalman_analyzer
+root@0e093f4f42d1:/app# sed -n '1,240p' /app/src/main.cpp
+#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+        << "Usage:\n"
+        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+}
+
+std::string flag_value(int argc, char **argv, const std::string &flag) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (flag == argv[i]) {
+            return argv[i + 1];
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        usage();
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "fetch") {
+        const auto base = flag_value(argc, argv, "--base-url");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (base.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_fetch(base, out);
+    }
+    if (cmd == "smooth") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (cache.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_smooth(cache, out);
+    }
+    if (cmd == "report") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+root@0e093f4f42d1:/app# find /app/src -maxdepth 1 -type f -name 'fetch.cpp' -o -name 'kalman.cpp' -o -name 'util*.cpp'
+/app/src/fetch.cpp
+/app/src/kalman.cpp
+/app/src/util.cpp
+root@0e093f4f42d1:/app# sed -n '1,240p' /app/src/fetch.cpp
+#include "kalman_analyzer/fetch.hpp"
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "kalman_analyzer/http.hpp"
+#include "kalman_analyzer/util.hpp"
+
+namespace fs = std::filesystem;
+
+namespace kalman_analyzer {
+namespace {
+
+std::string strip_trailing_slashes(const std::string &s) {
+    size_t end = s.size();
+    while (end > 0 && s[end - 1] == '/') {
+        --end;
+    }
+    return s.substr(0, end);
+}
+
+void write_json_file(const fs::path &path, const nlohmann::json &j) {
+    fs::create_directories(path.parent_path());
+
+    const fs::path tmp = path.string() + ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            throw std::runtime_error("failed to open file for write: " + tmp.string());
+        }
+        out << j.dump(2) << "\n";
+    }
+
+    std::error_code ec;
+    fs::rename(tmp, path, ec);
+    if (ec) {
+        // Best-effort fallback for cross-device or existing-destination issues.
+        ec.clear();
+        fs::remove(path, ec);
+        ec.clear();
+        fs::rename(tmp, path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to rename tmp file into place: " + path.string());
+        }
+    }
+}
+
+}  // namespace
+
+int run_fetch(const std::string &base_url, const std::string &out_dir) {
+    try {
+        const std::string base = strip_trailing_slashes(base_url);
+        if (base.empty()) {
+            throw std::runtime_error("base_url is empty");
+        }
+        if (out_dir.empty()) {
+            throw std::runtime_error("out_dir is empty");
+        }
+
+        const std::string fetched_at = utc_now_iso();
+
+        // 1) GET /api/v1/experiments
+        const auto experiments_body = http_get(base + "/api/v1/experiments");
+        const auto experiments = nlohmann::json::parse(experiments_body);
+        if (!experiments.is_object()) {
+            throw std::runtime_error("experiments response is not an object");
+        }
+
+        const std::string api_version = experiments.at("api_version").get<std::string>();
+        const int seed = experiments.at("seed").get<int>();
+
+        const auto runs = experiments.at("runs");
+        if (!runs.is_array()) {
+            throw std::runtime_error("experiments.runs is not an array");
+        }
+
+        std::vector<std::string> run_ids;
+        run_ids.reserve(runs.size());
+        for (const auto &r : runs) {
+            run_ids.push_back(r.at("run_id").get<std::string>());
+        }
+        std::sort(run_ids.begin(), run_ids.end());
+
+        const fs::path out_path(out_dir);
+        const fs::path tmp_path = out_path.string() + ".tmp";
+
+        // Hygiene guarantee: build a complete snapshot in tmp, then replace out_dir on success.
+        std::error_code ec;
+        fs::remove_all(tmp_path, ec);
+        ec.clear();
+        fs::create_directories(tmp_path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to create tmp out dir: " + tmp_path.string());
+        }
+
+        // 2) For each run_id, GET meta and series and write {run_id}.json
+        for (const auto &run_id : run_ids) {
+            const auto meta_body = http_get(base + "/api/v1/experiments/" + run_id + "/meta");
+            const auto series_body = http_get(base + "/api/v1/experiments/" + run_id + "/series");
+
+            const auto meta = nlohmann::json::parse(meta_body);
+            const auto series = nlohmann::json::parse(series_body);
+
+            nlohmann::json snap;
+            snap["run_id"] = run_id;
+            snap["meta"] = meta;
+            snap["series"] = series;
+            snap["fetched_at_utc"] = fetched_at;
+
+            write_json_file(tmp_path / (run_id + ".json"), snap);
+        }
+
+        // Write manifest last.
+        nlohmann::json manifest;
+        manifest["fetched_at_utc"] = fetched_at;
+        manifest["api_version"] = api_version;
+        manifest["seed"] = seed;
+        manifest["run_count"] = static_cast<int>(run_ids.size());
+        manifest["run_ids"] = run_ids;
+        write_json_file(tmp_path / "manifest.json", manifest);
+
+        // Replace out_dir with tmp snapshot.
+        fs::remove_all(out_path, ec);
+        ec.clear();
+        fs::rename(tmp_path, out_path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to move tmp dir into place: " + out_path.string());
+        }
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "fetch failed: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+root@0e093f4f42d1:/app# sed -n '1,260p' /app/src/kalman.cpp
+#include "kalman_analyzer/kalman.hpp"
+
+namespace kalman_analyzer {
+
+Meta meta_from_json(const nlohmann::json &meta) {
+    Meta m;
+    m.run_id = meta.at("run_id").get<std::string>();
+    m.sample_rate_hz = meta.at("sample_rate_hz").get<double>();
+    m.dt = meta.at("dt").get<double>();
+    m.q_process = meta.at("q_process").get<double>();
+    m.r_measurement = meta.at("r_measurement").get<double>();
+    m.x0_position = meta.at("x0_position").get<double>();
+    m.x0_velocity = meta.at("x0_velocity").get<double>();
+    m.p0_position_variance = meta.at("p0_position_variance").get<double>();
+    m.p0_velocity_variance = meta.at("p0_velocity_variance").get<double>();
+    m.n_timesteps = meta.at("n_timesteps").get<int>();
+    return m;
+}
+
+}  // namespace kalman_analyzer
+root@0e093f4f42d1:/app# grep -R "Eigen" -n /app/src /app/include | head
+root@0e093f4f42d1:/app#

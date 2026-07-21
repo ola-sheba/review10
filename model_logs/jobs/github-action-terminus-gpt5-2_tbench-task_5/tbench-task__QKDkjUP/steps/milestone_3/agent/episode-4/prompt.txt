@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>         }
+>
+>         nlohmann::json summary;
+>         summary["total_runs"] = static_cast<int>(run_rows.size());
+>         summary["runs_with_anomalies"] = runs_with_anomalies;
+>         summary["total_anomaly_points"] = total_anomaly_points;
+>         summary["worst_run_id"] = worst_run_id;
+>         report["summary"] = summary;
+>
+>         write_json_file(out_file, report);
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "report error: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@a6c24e50a649:/app/build# cd /app/build && make -j"$(nproc)"
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@a6c24e50a649:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+root@a6c24e50a649:/app/build# python3 - <<'PY'
+> import json
+> p='/app/output/analysis_report.json'
+> d=json.load(open(p))
+> print('generated_at_utc', d.get('generated_at_utc'))
+> print('total_runs', d.get('summary',{}).get('total_runs'))
+> print('runs ids', [r['run_id'] for r in d.get('runs',[])])
+> for r in d.get('runs',[]):
+>   assert r['anomaly_count']==len(r['anomaly_intervals'])
+> print('ok')
+> PY
+generated_at_utc 2026-05-26T11:42:43Z
+total_runs 4
+runs ids ['run_alpha', 'run_beta', 'run_delta', 'run_gamma']
+ok
+root@a6c24e50a649:/app/build#

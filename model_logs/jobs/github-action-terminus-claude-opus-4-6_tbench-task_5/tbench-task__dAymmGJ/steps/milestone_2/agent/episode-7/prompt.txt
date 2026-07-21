@@ -1,0 +1,29 @@
+New Terminal Output:
+
+root@df83404faf07:/app/build# python3 -c "import json; d=json.load(open('/app/data/smooth/run_alpha.json')); print('timesteps:', len(d['timesteps'])); print('ru
+n_id:', d['run_id']); print('sample_rate_hz:', d['sample_rate_hz'])"
+timesteps: 60
+run_id: run_alpha
+sample_rate_hz: 10.0
+root@df83404faf07:/app/build# python3 -c "import json; d=json.load(open('/app/data/cache/run_alpha.json')); print('n_timesteps:', d['meta']['n_timesteps'])"
+n_timesteps: 60
+root@df83404faf07:/app/build# python3 -c "
+> import json
+> for name in ['run_alpha','run_beta','run_gamma','run_delta']:
+>     cache = json.load(open(f'/app/data/cache/{name}.json'))
+>     smooth = json.load(open(f'/app/data/smooth/{name}.json'))
+>     n = cache['meta']['n_timesteps']
+>     print(f'{name}: cache n_timesteps={n}, smooth timesteps={len(smooth["timesteps"])}, match={n==len(smooth["timesteps"])}')
+> "
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    print(f'{name}: cache n_timesteps={n}, smooth timesteps={len(smooth[timesteps])}, match={n==len(smooth[timesteps])}')
+                                                                        ^^^^^^^^^
+NameError: name 'timesteps' is not defined
+root@df83404faf07:/app/build# /app/build/kalman_analyzer fetch 2>&1; echo "exit: $?"
+Usage:
+  kalman_analyzer fetch --base-url <url> --out-dir <path>
+  kalman_analyzer smooth --cache-dir <path> --out-dir <path>
+  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>
+exit: 2
+root@df83404faf07:/app/build#

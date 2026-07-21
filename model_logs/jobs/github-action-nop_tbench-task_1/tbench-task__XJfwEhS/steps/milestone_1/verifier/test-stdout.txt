@@ -1,0 +1,91 @@
+Looking in links: /opt/verifier-wheels
+Processing /opt/verifier-wheels/pytest-8.4.1-py3-none-any.whl
+Processing /opt/verifier-wheels/pytest_json_ctrf-0.3.5-py3-none-any.whl
+Processing /opt/verifier-wheels/iniconfig-2.3.0-py3-none-any.whl (from pytest==8.4.1)
+Processing /opt/verifier-wheels/packaging-26.2-py3-none-any.whl (from pytest==8.4.1)
+Processing /opt/verifier-wheels/pluggy-1.6.0-py3-none-any.whl (from pytest==8.4.1)
+Processing /opt/verifier-wheels/pygments-2.20.0-py3-none-any.whl (from pytest==8.4.1)
+Installing collected packages: pygments, pluggy, packaging, iniconfig, pytest, pytest-json-ctrf
+
+Successfully installed iniconfig-2.3.0 packaging-26.2 pluggy-1.6.0 pygments-2.20.0 pytest-8.4.1 pytest-json-ctrf-0.3.5
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+============================= test session starts ==============================
+platform linux -- Python 3.13.13, pytest-8.4.1, pluggy-1.6.0
+cachedir: /tmp/pytest_cache
+rootdir: /tests
+plugins: json-ctrf-0.3.5
+collected 6 items
+
+../tests/test_m1.py FFFFFF                                               [100%]
+
+=================================== FAILURES ===================================
+_________________ test_m1_fetch_exits_zero_and_writes_all_runs _________________
+
+    def test_m1_fetch_exits_zero_and_writes_all_runs() -> None:
+        """fetch must exit 0 and create manifest.json plus one JSON file per manifest run."""
+        result = _run_fetch()
+>       assert result.returncode == 0, result.stderr
+E       AssertionError: fetch not implemented
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n').returncode
+
+/tests/test_m1.py:32: AssertionError
+_________________________ test_m1_manifest_matches_api _________________________
+
+    def test_m1_manifest_matches_api() -> None:
+        """manifest.json must index the live experiments list with sorted run_ids."""
+>       assert _run_fetch().returncode == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n').returncode
+E        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n') = _run_fetch()
+
+/tests/test_m1.py:41: AssertionError
+______________________ test_m1_cache_matches_api_payloads ______________________
+
+    def test_m1_cache_matches_api_payloads() -> None:
+        """Each cache file must embed meta and series identical to the live API."""
+>       assert _run_fetch().returncode == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n').returncode
+E        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n') = _run_fetch()
+
+/tests/test_m1.py:53: AssertionError
+_______________________ test_m1_cache_directory_hygiene ________________________
+
+    def test_m1_cache_directory_hygiene() -> None:
+        """Cache directory must contain only manifest.json and per-run JSON files."""
+>       assert _run_fetch().returncode == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n').returncode
+E        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n') = _run_fetch()
+
+/tests/test_m1.py:67: AssertionError
+______________________ test_m1_refetch_reproduces_series _______________________
+
+    def test_m1_refetch_reproduces_series() -> None:
+        """Re-fetch after deleting cache must reproduce the same series arrays."""
+>       assert _run_fetch().returncode == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n').returncode
+E        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n') = _run_fetch()
+
+/tests/test_m1.py:75: AssertionError
+________________________ test_m1_reference_fetch_parity ________________________
+
+    def test_m1_reference_fetch_parity() -> None:
+        """Agent fetch must match the reference snapshot content for series/meta."""
+>       assert _run_fetch().returncode == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n').returncode
+E        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\n') = _run_fetch()
+
+/tests/test_m1.py:86: AssertionError
+=========================== short test summary info ============================
+FAILED ../tests/test_m1.py::test_m1_fetch_exits_zero_and_writes_all_runs - As...
+FAILED ../tests/test_m1.py::test_m1_manifest_matches_api - AssertionError: as...
+FAILED ../tests/test_m1.py::test_m1_cache_matches_api_payloads - AssertionErr...
+FAILED ../tests/test_m1.py::test_m1_cache_directory_hygiene - AssertionError:...
+FAILED ../tests/test_m1.py::test_m1_refetch_reproduces_series - AssertionErro...
+FAILED ../tests/test_m1.py::test_m1_reference_fetch_parity - AssertionError: ...
+============================== 6 failed in 0.10s ===============================

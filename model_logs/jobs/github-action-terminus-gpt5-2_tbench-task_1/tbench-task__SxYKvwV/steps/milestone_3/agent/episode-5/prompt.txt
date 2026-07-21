@@ -1,0 +1,41 @@
+Current Terminal Screen:
+                row["y"] = round6_local(y);
+                row["position"] = round6_local(xk.a);
+                row["velocity"] = round6_local(xk.b);
+                row["position_std"] = round6_local(pos_std);
+                row["velocity_std"] = round6_local(vel_std);
+                out["timesteps"].push_back(row);
+            }
+
+            write_text_file(out_path / (run_id + ".json"), out.dump(2) + "\n");
+        }
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "smooth failed: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# sed -n '1,220p' include/kalman_analyzer/smooth.hpp
+#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_smooth(const std::string &cache_dir, const std::string &out_dir);
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# sed -n '1,220p' include/kalman_analyzer/fetch.hpp
+#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_fetch(const std::string &base_url, const std::string &out_dir);
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app#

@@ -1,0 +1,58 @@
+Looking in links: /opt/verifier-wheels
+Requirement already satisfied: pytest==8.4.1 in /usr/local/lib/python3.13/site-packages (8.4.1)
+Requirement already satisfied: pytest-json-ctrf==0.3.5 in /usr/local/lib/python3.13/site-packages (0.3.5)
+Requirement already satisfied: iniconfig>=1 in /usr/local/lib/python3.13/site-packages (from pytest==8.4.1) (2.3.0)
+Requirement already satisfied: packaging>=20 in /usr/local/lib/python3.13/site-packages (from pytest==8.4.1) (26.2)
+Requirement already satisfied: pluggy<2,>=1.5 in /usr/local/lib/python3.13/site-packages (from pytest==8.4.1) (1.6.0)
+Requirement already satisfied: pygments>=2.7.2 in /usr/local/lib/python3.13/site-packages (from pytest==8.4.1) (2.20.0)
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+============================= test session starts ==============================
+platform linux -- Python 3.13.13, pytest-8.4.1, pluggy-1.6.0
+cachedir: /tmp/pytest_cache
+rootdir: /tests
+plugins: json-ctrf-0.3.5
+collected 3 items
+
+../tests/test_m3.py .F.                                                  [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_m3_report_matches_reference _______________________
+
+    def test_m3_report_matches_reference() -> None:
+        """Per-run stats, anomaly intervals, and summary must match reference rules."""
+        _pipeline()
+        assert subprocess.run(
+            [
+                str(BINARY),
+                "report",
+                "--cache-dir",
+                str(CACHE),
+                "--smooth-dir",
+                str(SMOOTH),
+                "--out",
+                str(REPORT),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).returncode == 0
+        got = json.loads(REPORT.read_text(encoding="utf-8"))
+        ref = report_reference(CACHE, SMOOTH)
+        run_ids = [r["run_id"] for r in got["runs"]]
+        assert run_ids == sorted(run_ids)
+        assert got["summary"]["total_runs"] == ref["summary"]["total_runs"]
+        assert got["summary"]["runs_with_anomalies"] == ref["summary"]["runs_with_anomalies"]
+        assert got["summary"]["total_anomaly_points"] == ref["summary"]["total_anomaly_points"]
+>       assert got["summary"]["worst_run_id"] == ref["summary"]["worst_run_id"]
+E       AssertionError: assert 'gamma' == 'run_gamma'
+E         
+E         - run_gamma
+E         + gamma
+
+/tests/test_m3.py:103: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED ../tests/test_m3.py::test_m3_report_exits_zero_and_writes_schema
+PASSED ../tests/test_m3.py::test_m3_prior_milestones_still_pass
+FAILED ../tests/test_m3.py::test_m3_report_matches_reference - AssertionError...
+========================= 1 failed, 2 passed in 0.15s ==========================

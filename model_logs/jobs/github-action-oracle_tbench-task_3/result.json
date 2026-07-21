@@ -1,0 +1,30 @@
+{
+    "id": "458eda51-ee78-4f12-81fa-fa0a3d619ca4",
+    "started_at": "2026-05-26T11:32:56.763886",
+    "finished_at": "2026-05-26T11:34:49.376652",
+    "n_total_trials": 1,
+    "stats": {
+        "n_trials": 1,
+        "n_errors": 0,
+        "evals": {
+            "oracle__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "tbench-task__pnGjBk8"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        }
+    }
+}

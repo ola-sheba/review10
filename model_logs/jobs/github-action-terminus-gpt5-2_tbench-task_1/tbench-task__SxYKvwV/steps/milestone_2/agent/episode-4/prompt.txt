@@ -1,0 +1,24 @@
+Current terminal state:
+New Terminal Output:
+
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json, glob
+> from pathlib import Path
+> files=sorted(glob.glob('/app/data/smooth/run_*.json'))
+> print('smooth_files',len(files))
+> for f in files:
+>     obj=json.loads(Path(f).read_text())
+>     assert 'run_id' in obj and 'sample_rate_hz' in obj and 'timesteps' in obj
+>     ts=obj['timesteps']
+>     assert isinstance(ts,list) and len(ts)>0
+>     for k in ['t','y','position','velocity','position_std','velocity_std']:
+>         assert k in ts[0]
+> print('schema_ok')
+> PY
+smooth_files 4
+schema_ok
+root@c9852f753c14:/app# grep -R "smooth not implemented" -n /app/src || true
+root@c9852f753c14:/app#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

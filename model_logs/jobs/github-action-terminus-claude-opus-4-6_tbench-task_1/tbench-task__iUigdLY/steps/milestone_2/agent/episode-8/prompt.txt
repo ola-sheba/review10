@@ -1,0 +1,44 @@
+New Terminal Output:
+
+root@63ebf5789227:/app/build# python3 -c "
+> import json, math
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     d = json.load(f)
+> print('Max error is 0 - perfect match!')
+> print('sample_rate_hz:', repr(d['sample_rate_hz']))
+> print('Number of timesteps:', len(d['timesteps']))
+> "
+Max error is 0 - perfect match!
+sample_rate_hz: 10.0
+Number of timesteps: 60
+root@63ebf5789227:/app/build# python3 -c "
+> import json
+> # Check all smooth files
+> for run in ['run_alpha','run_beta','run_gamma','run_delta']:
+>     with open(f'/app/data/smooth/{run}.json') as f:
+>         d = json.load(f)
+>     ts = d['timesteps']
+>     print(f\"{run}: {len(ts)} timesteps, sample_rate_hz={d['sample_rate_hz']}\")
+>     # Check first timestep has all fields
+>     keys = set(ts[0].keys())
+>     expected = {'t','y','position','velocity','position_std','velocity_std'}
+>     assert keys == expected, f'Missing keys: {expected - keys}'
+> print('All files OK')
+> "
+run_alpha: 60 timesteps, sample_rate_hz=10.0
+run_beta: 60 timesteps, sample_rate_hz=5.0
+run_gamma: 60 timesteps, sample_rate_hz=20.0
+run_delta: 60 timesteps, sample_rate_hz=10.0
+All files OK
+root@63ebf5789227:/app/build# cat /app/data/smooth/run_alpha.json | python3 -c "
+> import json, sys
+> d = json.load(sys.stdin)
+> # Check that sample_rate_hz is rendered with 6 decimal places
+> raw = open('/app/data/smooth/run_alpha.json').read()
+> print('sample_rate_hz in raw:', 'sample_rate_hz' in raw)
+> # Check if 10.0 is stored as 10.0 (which is fine for 6dp)
+> print('Value:', d['sample_rate_hz'])
+> "
+sample_rate_hz in raw: True
+Value: 10.0
+root@63ebf5789227:/app/build#

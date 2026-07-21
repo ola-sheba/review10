@@ -1,0 +1,70 @@
+Current terminal state:
+New Terminal Output:
+
+root@c9852f753c14:/app# curl -sS http://127.0.0.1:5000/api/v1/experiments | python3 -m json.tool | head -n 80
+{
+    "api_version": "v1",
+    "runs": [
+        {
+            "label": "thermal_probe_a",
+            "n_timesteps": 60,
+            "run_id": "run_alpha",
+            "sample_rate_hz": 10.0
+        },
+        {
+            "label": "pressure_trace_b",
+            "n_timesteps": 60,
+            "run_id": "run_beta",
+            "sample_rate_hz": 5.0
+        },
+        {
+            "label": "vibration_gamma",
+            "n_timesteps": 60,
+            "run_id": "run_gamma",
+            "sample_rate_hz": 20.0
+        },
+        {
+            "label": "control_baseline",
+            "n_timesteps": 60,
+            "run_id": "run_delta",
+            "sample_rate_hz": 10.0
+        }
+    ],
+    "seed": 42
+}
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json, subprocess
+> base='http://127.0.0.1:5000'
+> run_id='run_alpha'
+> api_meta=json.loads(subprocess.check_output(['curl','-sS',f'{base}/api/v1/experiments/{run_id}/meta']))
+> api_series=json.loads(subprocess.check_output(['curl','-sS',f'{base}/api/v1/experiments/{run_id}/series']))
+> cache=json.load(open(f'/app/data/cache/{run_id}.json'))
+> print('meta matches:', api_meta==cache['meta'])
+> print('series matches:', api_series==cache['series'])
+> print('series lengths:', len(api_series.get('t',[])), len(api_series.get('y',[])))
+> PY
+meta matches: True
+series matches: True
+series lengths: 60 60
+root@c9852f753c14:/app# rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json, subprocess, os, glob
+> base='http://127.0.0.1:5000'
+> manifest=json.load(open('/app/data/cache/manifest.json'))
+> run_id=manifest['run_ids'][0]
+> api_series=json.loads(subprocess.check_output(['curl','-sS',f'{base}/api/v1/experiments/{run_id}/series']))
+> cache=json.load(open(f'/app/data/cache/{run_id}.json'))
+> print('run_id:', run_id)
+> print('series matches after refetch:', api_series==cache['series'])
+> # hygiene check
+> files=sorted(os.path.basename(p) for p in glob.glob('/app/data/cache/*'))
+> expected=set(['manifest.json']+[rid+'.json' for rid in manifest['run_ids']])
+> print('only expected files:', set(files)==expected)
+> PY
+run_id: run_alpha
+series matches after refetch: True
+only expected files: True
+root@c9852f753c14:/app#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

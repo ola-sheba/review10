@@ -1,0 +1,22 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app# cat /app/include/kalman_analyzer/util.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+double round6(double v);
+nlohmann::json round_json6(const nlohmann::json &value);
+std::string utc_now_iso();
+
+}  // namespace kalman_analyzer
+root@87f7bb3648cf:/app# curl -s http://127.0.0.1:5000/api/v1/experiments
+{"api_version":"v1","runs":[{"label":"thermal_probe_a","n_timesteps":60,"run_id":"run_alpha","sample_rate_hz":10.0},{"label":"pressure_trace_b","n_timesteps":60
+,"run_id":"run_beta","sample_rate_hz":5.0},{"label":"vibration_gamma","n_timesteps":60,"run_id":"run_gamma","sample_rate_hz":20.0},{"label":"control_baseline","
+n_timesteps":60,"run_id":"run_delta","sample_rate_hz":10.0}],"seed":42}
+root@87f7bb3648cf:/app# curl -s http://127.0.0.1:5000/healthz
+{"status":"ok"}
+root@87f7bb3648cf:/app#

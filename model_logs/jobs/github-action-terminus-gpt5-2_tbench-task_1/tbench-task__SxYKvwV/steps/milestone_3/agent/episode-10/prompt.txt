@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>
+>         nlohmann::json summary;
+>         summary["total_runs"] = static_cast<int>(run_ids.size());
+>         summary["runs_with_anomalies"] = runs_with_anomalies;
+>         summary["total_anomaly_points"] = total_anomaly_points;
+>         summary["worst_run_id"] = worst_run_id;
+>         report["summary"] = summary;
+>
+>         if (outp.has_parent_path()) fs::create_directories(outp.parent_path());
+>         write_file_all(outp, report.dump(2) + "\n");
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "report failed: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> CPP
+root@c9852f753c14:/app# cmake --build build -j 2
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@c9852f753c14:/app# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json
+> obj=json.load(open('/app/output/analysis_report.json'))
+> print('summary types:', {k:type(v).__name__ for k,v in obj['summary'].items()})
+> ri=obj['runs'][0]
+> print('per-run types:', {k:type(ri[k]).__name__ for k in ['residual_mean','residual_std','max_abs_z','anomaly_count']})
+> if ri['anomaly_intervals']:
+>     ii=ri['anomaly_intervals'][0]
+>     print('interval types:', {k:type(ii[k]).__name__ for k in ii})
+> print('summary:', obj['summary'])
+> PY
+summary types: {'runs_with_anomalies': 'int', 'total_anomaly_points': 'int', 'total_runs': 'int', 'worst_run_id': 'str'}
+per-run types: {'residual_mean': 'float', 'residual_std': 'float', 'max_abs_z': 'float', 'anomaly_count': 'int'}
+interval types: {'end_index': 'int', 'end_t': 'float', 'start_index': 'int', 'start_t': 'float'}
+summary: {'runs_with_anomalies': 2, 'total_anomaly_points': 6, 'total_runs': 4, 'worst_run_id': 'run_gamma'}
+root@c9852f753c14:/app#

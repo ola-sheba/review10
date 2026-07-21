@@ -1,0 +1,12 @@
+New Terminal Output:
+
+root@affc6b86fa32:/app/build# ls /app/data/ref_cache_m1/
+manifest.json  run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@affc6b86fa32:/app/build# find /app -name 'verify*' -o -name 'test*' -o -name 'check*' | grep -v build | grep -v CMake
+root@affc6b86fa32:/app/build# cat /app/data/smooth/run_alpha.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['timesteps']), d['sample_ra
+te_hz'])"
+60 10.0
+root@affc6b86fa32:/app/build# cat /app/data/smooth/run_beta.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['timesteps']), d['sample_rat
+e_hz'], d['run_id'])"
+60 5.0 run_beta
+root@affc6b86fa32:/app/build#

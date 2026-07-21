@@ -1,0 +1,18 @@
+{
+  "analysis": "The fetch command works perfectly:\n- Exit code 0\n- manifest.json has all required fields (api_version, fetched_at_utc, run_count, run_ids sorted, seed)\n- Per-run files contain run_id, meta, series, fetched_at_utc\n- All files share the same fetched_at_utc timestamp\n- Directory contains only the expected files (manifest.json + 4 run files)\n- Numeric values from the API are preserved as-is",
+  "plan": "Let me verify the anti-cheat requirement works by deleting the cache and re-fetching, then comparing the series data with the API.",
+  "commands": [
+    {
+      "keystrokes": "rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache && echo \"OK: $?\"\n",
+      "duration": 5.0
+    },
+    {
+      "keystrokes": "python3 -c \"\nimport json, urllib.request\n\n# Check manifest\nwith open('/app/data/cache/manifest.json') as f:\n    manifest = json.load(f)\nprint('Manifest:', manifest)\n\n# Check one run against API\nfor run_id in manifest['run_ids']:\n    with open(f'/app/data/cache/{run_id}.json') as f:\n        cached = json.load(f)\n    # Fetch from API\n    meta_resp = urllib.request.urlopen(f'http://127.0.0.1:5000/api/v1/experiments/{run_id}/meta')\n    meta_api = json.loads(meta_resp.read())\n    series_resp = urllib.request.urlopen(f'http://127.0.0.1:5000/api/v1/experiments/{run_id}/series')\n    series_api = json.loads(series_resp.read())\n    assert cached['meta'] == meta_api, f'{run_id} meta mismatch'\n    assert cached['series'] == series_api, f'{run_id} series mismatch'\n    assert cached['fetched_at_utc'] == manifest['fetched_at_utc'], f'{run_id} timestamp mismatch'\n    print(f'{run_id}: OK')\n\nprint('All verifications passed!')\n\"\n",
+      "duration": 3.0
+    },
+    {
+      "keystrokes": "ls /app/data/cache/ | wc -l\n",
+      "duration": 0.2
+    }
+  ]
+}

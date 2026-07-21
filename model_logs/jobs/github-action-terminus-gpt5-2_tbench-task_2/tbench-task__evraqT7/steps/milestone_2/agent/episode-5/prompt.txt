@@ -1,0 +1,131 @@
+Current terminal state:
+New Terminal Output:
+
+root@0e093f4f42d1:/app# grep -n "^[zon]>" -n /app/src/smooth.cpp || true
+root@0e093f4f42d1:/app# sed -n '1,120p' /app/src/smooth.cpp
+#include "kalman_analyzer/smooth.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "kalman_analyzer/kalman.hpp"
+#include "kalman_analyzer/util.hpp"
+
+namespace kalman_analyzer {
+
+namespace fs = std::filesystem;
+
+namespace {
+
+struct Vec2 {
+    double a{};  // position
+    double b{};  // velocity
+};
+
+struct Mat2 {
+    // Row-major
+    double m00{}, m01{}, m10{}, m11{};
+};
+
+static inline Mat2 mat_add(const Mat2 &A, const Mat2 &B) {
+    return {A.m00 + B.m00, A.m01 + B.m01, A.m10 + B.m10, A.m11 + B.m11};
+}
+static inline Mat2 mat_sub(const Mat2 &A, const Mat2 &B) {
+    return {A.m00 - B.m00, A.m01 - B.m01, A.m10 - B.m10, A.m11 - B.m11};
+}
+static inline Mat2 mat_mul(const Mat2 &A, const Mat2 &B) {
+    return {
+        A.m00 * B.m00 + A.m01 * B.m10,
+        A.m00 * B.m01 + A.m01 * B.m11,
+        A.m10 * B.m00 + A.m11 * B.m10,
+        A.m10 * B.m01 + A.m11 * B.m11,
+    };
+}
+static inline Vec2 mat_vec_mul(const Mat2 &A, const Vec2 &x) {
+    return {A.m00 * x.a + A.m01 * x.b, A.m10 * x.a + A.m11 * x.b};
+}
+static inline Mat2 mat_transpose(const Mat2 &A) { return {A.m00, A.m10, A.m01, A.m11}; }
+
+static inline Mat2 mat_inv(const Mat2 &A) {
+    const double det = A.m00 * A.m11 - A.m01 * A.m10;
+    if (std::abs(det) < 1e-18) {
+        throw std::runtime_error("singular 2x2 matrix");
+    }
+    const double inv_det = 1.0 / det;
+    return {A.m11 * inv_det, -A.m01 * inv_det, -A.m10 * inv_det, A.m00 * inv_det};
+}
+
+void write_json_file(const fs::path &path, const nlohmann::json &j) {
+    fs::create_directories(path.parent_path());
+
+    const fs::path tmp = path.string() + ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            throw std::runtime_error("failed to open file for write: " + tmp.string());
+        }
+        out << j.dump(2) << "\n";
+    }
+
+    std::error_code ec;
+    fs::rename(tmp, path, ec);
+    if (ec) {
+        // Best-effort fallback for cross-device or existing-destination issues.
+        ec.clear();
+        fs::remove(path, ec);
+        ec.clear();
+        fs::rename(tmp, path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to rename tmp file into place: " + path.string());
+        }
+    }
+}
+
+}  // namespace
+
+int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+    try {
+        if (cache_dir.empty()) {
+            throw std::runtime_error("cache_dir is empty");
+        }
+        if (out_dir.empty()) {
+            throw std::runtime_error("out_dir is empty");
+        }
+
+        const fs::path cache_path(cache_dir);
+        const fs::path out_path(out_dir);
+        fs::create_directories(out_path);
+
+        // Only process cache files named run_*.json (skip manifest.json).
+        std::vector<fs::path> run_files;
+        for (const auto &ent : fs::directory_iterator(cache_path)) {
+            if (!ent.is_regular_file()) {
+                continue;
+            }
+            const auto name = ent.path().filename().string();
+            if (name.rfind("run_", 0) == 0 && ent.path().extension() == ".json") {
+                run_files.push_back(ent.path());
+            }
+        }
+        std::sort(run_files.begin(), run_files.end());
+
+        for (const auto &p : run_files) {
+            nlohmann::json snap;
+            {
+                std::ifstream in(p, std::ios::binary);
+                if (!in) {
+                    throw std::runtime_error("failed to open cache file: " + p.string());
+root@0e093f4f42d1:/app# cmake --build /app/build -j "$(nproc)"
+[100%] Built target kalman_analyzer
+root@0e093f4f42d1:/app#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

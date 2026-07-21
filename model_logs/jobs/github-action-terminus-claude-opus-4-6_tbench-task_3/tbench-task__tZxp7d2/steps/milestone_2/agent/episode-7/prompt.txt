@@ -1,0 +1,88 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app/build# python3 << 'PYEOF'
+> import json
+> import numpy as np
+>
+> # Load cache
+> with open('/app/data/cache/run_alpha.json') as f:
+>     cache = json.load(f)
+>
+> meta = cache['meta']
+> dt = meta['dt']
+> q = meta['q_process']
+> r = meta['r_measurement']
+> N = meta['n_timesteps']
+> y = cache['series']['y']
+> t_arr = cache['series']['t']
+>
+> # Model
+> F = np.array([[1, dt],[0, 1]])
+> H = np.array([[1, 0]])
+> Q = q * np.array([[dt**4/4, dt**3/2],[dt**3/2, dt**2]])
+> R = np.array([[r]])
+>
+> x0 = np.array([meta['x0_position'], meta['x0_velocity']])
+> P0 = np.diag([meta['p0_position_variance'], meta['p0_velocity_variance']])
+>
+> # Forward filter
+> x_filt = []
+> P_filt = []
+> x_pred = []
+> P_pred = []
+>
+> x_curr = x0
+> P_curr = P0
+>
+> for i in range(N):
+>     xp = F @ x_curr
+>     Pp = F @ P_curr @ F.T + Q
+>     x_pred.append(xp)
+>     P_pred.append(Pp)
+>
+>     innov = y[i] - H @ xp
+>     S = H @ Pp @ H.T + R
+>     K = Pp @ H.T @ np.linalg.inv(S)
+>
+>     xf = xp + (K @ innov).flatten()
+>     Pf = (np.eye(2) - K @ H) @ Pp
+>     x_filt.append(xf)
+>     P_filt.append(Pf)
+>
+>     x_curr = xf
+>     P_curr = Pf
+>
+> # RTS smoother
+> x_smooth = [None]*N
+> P_smooth = [None]*N
+> x_smooth[N-1] = x_filt[N-1]
+> P_smooth[N-1] = P_filt[N-1]
+>
+> for i in range(N-2, -1, -1):
+>     C = P_filt[i] @ F.T @ np.linalg.inv(P_pred[i+1])
+>     x_smooth[i] = x_filt[i] + C @ (x_smooth[i+1] - x_pred[i+1])
+>     P_smooth[i] = P_filt[i] + C @ (P_smooth[i+1] - P_pred[i+1]) @ C.T
+>
+> # Compare with C++ output
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     cpp_out = json.load(f)
+>
+> max_err = 0
+> for i in range(N):
+>     step = cpp_out['timesteps'][i]
+>     errs = [
+>         abs(step['position'] - round(x_smooth[i][0], 6)),
+>         abs(step['velocity'] - round(x_smooth[i][1], 6)),
+>         abs(step['position_std'] - round(np.sqrt(P_smooth[i][0,0]), 6)),
+>         abs(step['velocity_std'] - round(np.sqrt(P_smooth[i][1,1]), 6)),
+>     ]
+>     max_err = max(max_err, max(errs))
+>
+> print(f"Max error for run_alpha: {max_err}")
+> print(f"First few smoothed positions (Python): {[round(x_smooth[i][0],6) for i in range(5)]}")
+> print(f"First few smoothed positions (C++):    {[cpp_out['timesteps'][i]['position'] for i in range(5)]}")
+> PYEOF
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+ModuleNotFoundError: No module named 'numpy'
+root@87f7bb3648cf:/app/build#

@@ -1,0 +1,127 @@
+You are an AI assistant tasked with solving command-line tasks in a Linux environment. You will be given a task description and the output from previously executed commands. Your goal is to solve the task by providing batches of shell commands.
+
+Format your response as JSON with the following structure:
+
+{
+  "analysis": "Analyze the current state based on the terminal output provided. What do you see? What has been accomplished? What still needs to be done?",
+  "plan": "Describe your plan for the next steps. What commands will you run and why? Be specific about what you expect each command to accomplish.",
+  "commands": [
+    {
+      "keystrokes": "ls -la\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cd project\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": true
+}
+
+Required fields:
+- "analysis": Your analysis of the current situation
+- "plan": Your plan for the next steps
+- "commands": Array of command objects to execute
+
+Optional fields:
+- "task_complete": Boolean indicating if the task is complete (defaults to false if not present)
+
+Command object structure:
+- "keystrokes": String containing the exact keystrokes to send to the terminal (required)
+- "duration": Number of seconds to wait for the command to complete before the next command will be executed (defaults to 1.0 if not present)
+
+IMPORTANT: The text inside "keystrokes" will be used completely verbatim as keystrokes. Write commands exactly as you want them sent to the terminal:
+- You must end every command with a newline (\n) or it will not execute.
+- For special key sequences, use tmux-style escape sequences:
+  - C-c for Ctrl+C
+  - C-d for Ctrl+D
+
+The "duration" attribute specifies the number of seconds to wait for the command to complete (default: 1.0) before the next command will be executed. On immediate tasks (e.g., cd, ls, echo, cat) set a duration of 0.1 seconds. On commands (e.g., gcc, find, rustc) set a duration of 1.0 seconds. On slow commands (e.g., make, python3 [long running script], wget [file]) set an appropriate duration as you determine necessary.
+
+It is better to set a smaller duration than a longer duration. It is always possible to wait again if the prior output has not finished, by running {"keystrokes": "", "duration": 10.0} on subsequent requests to wait longer. Never wait longer than 60 seconds; prefer to poll to see intermediate result status.
+
+Important notes:
+- Each command's keystrokes are sent exactly as written to the terminal
+- Do not include extra whitespace before or after the keystrokes unless it's part of the intended command
+- Extra text before or after the JSON will generate warnings but be tolerated
+- The JSON must be valid - use proper escaping for quotes and special characters within strings
+- Commands array can be empty if you want to wait without taking action
+
+Task Description:
+# Milestone 3: Report Statistical Anomalies
+
+Implement the `report` subcommand. Milestones 1 and 2 behavior must still pass.
+
+## Command
+
+```bash
+/app/build/kalman_analyzer report \
+  --cache-dir /app/data/cache \
+  --smooth-dir /app/data/smooth \
+  --out /app/output/analysis_report.json
+```
+
+## Residuals and standardized scores
+
+For each run (iterate cache files named `run_*.json` only), using cached `series.y` and smoothed `timesteps[i].position`:
+
+- Residual \(r_i = y_i - \text{position}_i\)
+- Residual mean and sample standard deviation over the run (population variance divisor \(N\))
+- Standardized score \(z_i = (r_i - \text{mean}) / \text{std}\); if \(\text{std} = 0\), use \(z_i = 0\)
+
+## Anomaly intervals
+
+Flag a **maximal contiguous index interval** where \(|z_i| > 3\) for at least **3 consecutive** indices. Emit one object per interval, sorted by `start_index` ascending within each run:
+
+| Field | Type |
+|-------|------|
+| `start_index` | integer (0-based) |
+| `end_index` | integer inclusive |
+| `start_t` | `series.t[start_index]` |
+| `end_t` | `series.t[end_index]` |
+
+## Report schema (`/app/output/analysis_report.json`)
+
+| Field | Type |
+|-------|------|
+| `generated_at_utc` | ISO-8601 UTC `YYYY-MM-DDTHH:MM:SSZ` (set when the report is written) |
+| `runs` | array of per-run objects (sorted by `run_id` ascending) |
+| `summary` | object |
+
+Per-run object:
+
+| Field | Type |
+|-------|------|
+| `run_id` | string |
+| `residual_mean` | number, 6 decimals |
+| `residual_std` | number, 6 decimals |
+| `max_abs_z` | number, 6 decimals |
+| `anomaly_intervals` | array (may be empty), sorted by `start_index` |
+| `anomaly_count` | integer, equals `len(anomaly_intervals)` |
+
+`summary` object:
+
+| Field | Meaning |
+|-------|---------|
+| `total_runs` | count of runs processed |
+| `runs_with_anomalies` | runs with at least one interval |
+| `total_anomaly_points` | sum over intervals of `(end_index - start_index + 1)` (inclusive point count per interval) |
+| `worst_run_id` | `run_id` with the largest `max_abs_z`; if tied, choose the lexicographically smallest `run_id` |
+
+All report floats use **6 decimal places**.
+
+## Verifier checks (Milestone 3)
+
+1. `report` exits `0` and writes `/app/output/analysis_report.json` matching the schema.
+2. Per-run statistics and anomaly intervals match the reference rules within **`1e-4`** absolute tolerance on floats.
+3. `summary` fields are consistent with `runs`, including `worst_run_id`.
+4. The `runs` array is sorted by `run_id` ascending; each `anomaly_intervals` array is sorted by `start_index`.
+5. `generated_at_utc` matches `YYYY-MM-DDTHH:MM:SSZ`.
+6. Milestones 1 and 2 commands still pass when re-run.
+
+
+Current terminal state:
+New Terminal Output:
+
+root@b836ad0a49f7:/app#
+

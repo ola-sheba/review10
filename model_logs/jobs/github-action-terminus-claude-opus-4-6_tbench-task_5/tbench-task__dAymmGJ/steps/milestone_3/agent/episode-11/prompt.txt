@@ -1,0 +1,65 @@
+New Terminal Output:
+16, t=4.2
+root@df83404faf07:/app/build# python3 -c "import json; d=json.load(open('/app/output/analysis_report.json')); print(json.dumps(d['runs'][0], indent=2))"
+{
+  "anomaly_count": 1,
+  "anomaly_intervals": [
+    {
+      "end_index": 42,
+      "end_t": 4.2,
+      "start_index": 40,
+      "start_t": 4.0
+    }
+  ],
+  "max_abs_z": 3.910516,
+  "residual_mean": -0.000692,
+  "residual_std": 1.068094,
+  "run_id": "run_alpha"
+}
+root@df83404faf07:/app/build# python3 << 'EOF'
+> import json
+> import math
+>
+> for run_name in ['run_alpha', 'run_beta', 'run_delta', 'run_gamma']:
+>     with open(f'/app/data/cache/{run_name}.json') as f:
+>         cache = json.load(f)
+>     with open(f'/app/data/smooth/{run_name}.json') as f:
+>         smooth = json.load(f)
+>
+>     y = cache['series']['y']
+>     t = cache['series']['t']
+>     positions = [ts['position'] for ts in smooth['timesteps']]
+>     N = len(y)
+>     residuals = [y[i] - positions[i] for i in range(N)]
+>     mean = sum(residuals) / N
+>     var = sum((r - mean)**2 for r in residuals) / N
+>     std = math.sqrt(var)
+>     z = [(r - mean) / std if std != 0 else 0 for r in residuals]
+>     max_abs_z = max(abs(zi) for zi in z)
+>
+>     # Find anomaly intervals
+>     intervals = []
+>     i = 0
+>     while i < N:
+>         if abs(z[i]) > 3.0:
+>             start = i
+>             while i < N and abs(z[i]) > 3.0:
+>                 i += 1
+>             end = i - 1
+>             if end - start + 1 >= 3:
+>                 intervals.append((start, end, t[start], t[end]))
+>         else:
+>             i += 1
+>
+>     print(f"{run_name}: mean={mean:.6f}, std={std:.6f}, max_abs_z={max_abs_z:.6f}")
+>     print(f"  anomalies: {intervals}")
+> EOF
+run_alpha: mean=-0.000692, std=1.068094, max_abs_z=3.910516
+  anomalies: [(40, 42, 4.0, 4.2)]
+run_beta: mean=0.000271, std=0.842368, max_abs_z=2.669520
+  anomalies: []
+run_delta: mean=0.001025, std=0.776738, max_abs_z=2.795270
+  anomalies: []
+run_gamma: mean=-0.000693, std=0.995500, max_abs_z=4.423727
+  anomalies: [(25, 27, 1.25, 1.35)]
+root@df83404faf07:/app/build#

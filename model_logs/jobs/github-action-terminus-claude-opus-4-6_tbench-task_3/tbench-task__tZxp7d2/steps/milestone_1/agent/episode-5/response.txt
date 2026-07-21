@@ -1,0 +1,18 @@
+{
+  "analysis": "The fetch command works correctly:\n- Exit code 0\n- manifest.json has all required fields: api_version, fetched_at_utc, run_count, run_ids (sorted), seed\n- Per-run files have run_id, meta, series, fetched_at_utc\n- All timestamps are the same\n- Only the expected files exist in the cache directory\n\nLet me do a quick verification that the series data matches what the API returns, and test the re-fetch (anti-cheat) scenario.",
+  "plan": "Verify that the cached series matches the live API, and test that deleting and re-fetching produces consistent results.",
+  "commands": [
+    {
+      "keystrokes": "curl -s http://127.0.0.1:5000/api/v1/experiments/run_alpha/series | python3 -m json.tool > /tmp/api_series.json && python3 -c \"import json; cache=json.load(open('/app/data/cache/run_alpha.json')); api=json.load(open('/tmp/api_series.json')); print('series match:', cache['series'] == api)\"\n",
+      "duration": 2.0
+    },
+    {
+      "keystrokes": "rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache && echo \"Re-fetch exit: $?\"\n",
+      "duration": 5.0
+    },
+    {
+      "keystrokes": "ls /app/data/cache/\n",
+      "duration": 0.3
+    }
+  ]
+}

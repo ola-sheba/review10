@@ -1,0 +1,174 @@
+New Terminal Output:
+rd_party
+root@b2f19744462c:/app/build# ls -la /app/src /app/include
+/app/include:
+total 0
+drwxrwxrwx  3 root root  29 May 26 11:36 .
+drwxrwxrwx 13 root root 184 May 26 11:37 ..
+drwxrwxrwx  2 root root 109 May 26 11:36 kalman_analyzer
+
+/app/src:
+total 36
+drwxrwxrwx  2 root root  125 May 26 11:36 .
+drwxrwxrwx 13 root root  184 May 26 11:37 ..
+-rwxrwxrwx  1 root root 5010 May 26 11:38 fetch.cpp
+-rwxrwxrwx  1 root root 1137 May 26 11:36 http.cpp
+-rwxrwxrwx  1 root root  775 May 26 11:36 kalman.cpp
+-rwxrwxrwx  1 root root 1877 May 26 11:36 main.cpp
+-rwxrwxrwx  1 root root  263 May 26 11:36 report.cpp
+-rwxrwxrwx  1 root root 6565 May 26 11:40 smooth.cpp
+-rwxrwxrwx  1 root root 1174 May 26 11:36 util.cpp
+root@b2f19744462c:/app/build# find /app/src /app/include -type f -maxdepth 2 -print
+find: warning: you have specified the global option -maxdepth after the argument -type, but global options are not positional, i.e., -maxdepth affects tests spe
+cified before it as well as those specified after it.  Please specify global options before other arguments.
+/app/src/fetch.cpp
+/app/src/http.cpp
+/app/src/kalman.cpp
+/app/src/main.cpp
+/app/src/report.cpp
+/app/src/smooth.cpp
+/app/src/util.cpp
+/app/include/kalman_analyzer/fetch.hpp
+/app/include/kalman_analyzer/http.hpp
+/app/include/kalman_analyzer/kalman.hpp
+/app/include/kalman_analyzer/report.hpp
+/app/include/kalman_analyzer/smooth.hpp
+/app/include/kalman_analyzer/util.hpp
+root@b2f19744462c:/app/build# sed -n '1,200p' /app/src/main.cpp 2>/dev/null || true
+#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+        << "Usage:\n"
+        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+}
+
+std::string flag_value(int argc, char **argv, const std::string &flag) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (flag == argv[i]) {
+            return argv[i + 1];
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        usage();
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "fetch") {
+        const auto base = flag_value(argc, argv, "--base-url");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (base.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_fetch(base, out);
+    }
+    if (cmd == "smooth") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (cache.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_smooth(cache, out);
+    }
+    if (cmd == "report") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+root@b2f19744462c:/app/build# grep -RIn "subcommand\|report\|smooth\|cache\|arg" /app/src /app/include | head -n 50
+/app/src/fetch.cpp:110:            nlohmann::json cache = nlohmann::json::object();
+/app/src/fetch.cpp:111:            cache["run_id"] = run_id;
+/app/src/fetch.cpp:112:            cache["meta"] = meta_json;
+/app/src/fetch.cpp:113:            cache["series"] = series_json;
+/app/src/fetch.cpp:114:            cache["fetched_at_utc"] = fetched_at;
+/app/src/fetch.cpp:116:            write_text_file_atomic(out_path / (run_id + ".json"), cache.dump(2) + "\n");
+/app/src/main.cpp:5:#include "kalman_analyzer/report.hpp"
+/app/src/main.cpp:6:#include "kalman_analyzer/smooth.hpp"
+/app/src/main.cpp:14:        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+/app/src/main.cpp:15:        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+/app/src/main.cpp:18:std::string flag_value(int argc, char **argv, const std::string &flag) {
+/app/src/main.cpp:19:    for (int i = 1; i + 1 < argc; ++i) {
+/app/src/main.cpp:20:        if (flag == argv[i]) {
+/app/src/main.cpp:21:            return argv[i + 1];
+/app/src/main.cpp:29:int main(int argc, char **argv) {
+/app/src/main.cpp:30:    if (argc < 2) {
+/app/src/main.cpp:34:    const std::string cmd = argv[1];
+/app/src/main.cpp:36:        const auto base = flag_value(argc, argv, "--base-url");
+/app/src/main.cpp:37:        const auto out = flag_value(argc, argv, "--out-dir");
+/app/src/main.cpp:44:    if (cmd == "smooth") {
+/app/src/main.cpp:45:        const auto cache = flag_value(argc, argv, "--cache-dir");
+/app/src/main.cpp:46:        const auto out = flag_value(argc, argv, "--out-dir");
+/app/src/main.cpp:47:        if (cache.empty() || out.empty()) {
+/app/src/main.cpp:51:        return kalman_analyzer::run_smooth(cache, out);
+/app/src/main.cpp:53:    if (cmd == "report") {
+/app/src/main.cpp:54:        const auto cache = flag_value(argc, argv, "--cache-dir");
+/app/src/main.cpp:55:        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+/app/src/main.cpp:56:        const auto out = flag_value(argc, argv, "--out");
+/app/src/main.cpp:57:        if (cache.empty() || smooth.empty() || out.empty()) {
+/app/src/main.cpp:61:        return kalman_analyzer::run_report(cache, smooth, out);
+/app/src/report.cpp:1:#include "kalman_analyzer/report.hpp"
+/app/src/report.cpp:7:int run_report(const std::string &, const std::string &, const std::string &) {
+/app/src/report.cpp:8:    std::cerr << "report not implemented\n";
+/app/src/smooth.cpp:1:#include "kalman_analyzer/smooth.hpp"
+/app/src/smooth.cpp:82:int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+/app/src/smooth.cpp:89:    for (const auto &ent : fs::directory_iterator(cache_dir)) {
+/app/src/smooth.cpp:157:            // RTS smoother
+/app/src/smooth.cpp:158:            std::vector<Vec2> x_smooth = x_filt;
+/app/src/smooth.cpp:159:            std::vector<Mat2> P_smooth = P_filt;
+/app/src/smooth.cpp:166:                x_smooth[k] = add(x_filt[k], mul(Ck, sub(x_smooth[k + 1], xkp1_pred)));
+/app/src/smooth.cpp:168:                const Mat2 Pdiff = sub(P_smooth[k + 1], Pkp1_pred);
+/app/src/smooth.cpp:169:                P_smooth[k] = add(P_filt[k], mul(mul(Ck, Pdiff), transpose(Ck)));
+/app/src/smooth.cpp:179:                const double pos_std = std::sqrt(std::max(0.0, P_smooth[k].a));
+/app/src/smooth.cpp:180:                const double vel_std = std::sqrt(std::max(0.0, P_smooth[k].d));
+/app/src/smooth.cpp:185:                step["position"] = x_smooth[k].v0;
+/app/src/smooth.cpp:186:                step["velocity"] = x_smooth[k].v1;
+/app/src/smooth.cpp:195:            std::cerr << "smooth: failed for " << name << ": " << e.what() << "\n";
+/app/include/kalman_analyzer/report.hpp:7:int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+/app/include/kalman_analyzer/smooth.hpp:7:int run_smooth(const std::string &cache_dir, const std::string &out_dir);
+root@b2f19744462c:/app/build# sed -n '1,200p' /app/CMakeLists.txt
+cmake_minimum_required(VERSION 3.16)
+project(kalman_analyzer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(CURL REQUIRED)
+
+add_executable(kalman_analyzer
+    src/main.cpp
+    src/http.cpp
+    src/fetch.cpp
+    src/kalman.cpp
+    src/smooth.cpp
+    src/report.cpp
+    src/util.cpp
+)
+
+target_include_directories(kalman_analyzer PRIVATE include third_party)
+target_link_libraries(kalman_analyzer PRIVATE CURL::libcurl)
+root@b2f19744462c:/app/build#

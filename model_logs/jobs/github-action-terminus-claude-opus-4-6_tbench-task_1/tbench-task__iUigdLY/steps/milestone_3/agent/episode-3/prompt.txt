@@ -1,0 +1,116 @@
+New Terminal Output:
+
+root@63ebf5789227:/app/build# cat /app/data/cache/run_alpha.json | python3 -m json.tool | head -50
+{
+    "fetched_at_utc": "2026-05-26T11:43:14Z",
+    "meta": {
+        "dt": 0.1,
+        "label": "thermal_probe_a",
+        "n_timesteps": 60,
+        "p0_position_variance": 1.0,
+        "p0_velocity_variance": 0.25,
+        "q_process": 0.02,
+        "r_measurement": 0.35,
+        "run_id": "run_alpha",
+        "sample_rate_hz": 10.0,
+        "x0_position": 0.0,
+        "x0_velocity": 0.15
+    },
+    "run_id": "run_alpha",
+    "series": {
+        "t": [
+            0.0,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            1.0,
+            1.1,
+            1.2,
+            1.3,
+            1.4,
+            1.5,
+            1.6,
+            1.7,
+            1.8,
+            1.9,
+            2.0,
+            2.1,
+            2.2,
+            2.3,
+            2.4,
+            2.5,
+            2.6,
+            2.7,
+            2.8,
+            2.9,
+            3.0,
+            3.1,
+root@63ebf5789227:/app/build# cat /app/data/smooth/run_alpha.json | python3 -m json.tool | head -50
+{
+    "run_id": "run_alpha",
+    "sample_rate_hz": 10.0,
+    "timesteps": [
+        {
+            "position": -0.117853,
+            "position_std": 0.158384,
+            "t": 0.0,
+            "velocity": 0.26764,
+            "velocity_std": 0.076107,
+            "y": -0.085245
+        },
+        {
+            "position": -0.091084,
+            "position_std": 0.153112,
+            "t": 0.1,
+            "velocity": 0.26774,
+            "velocity_std": 0.074849,
+            "y": -0.087291
+        },
+        {
+            "position": -0.064305,
+            "position_std": 0.148024,
+            "t": 0.2,
+            "velocity": 0.267844,
+            "velocity_std": 0.07358,
+            "y": -0.035855
+        },
+        {
+            "position": -0.037515,
+            "position_std": 0.143125,
+            "t": 0.3,
+            "velocity": 0.267954,
+            "velocity_std": 0.072304,
+            "y": 0.460299
+        },
+        {
+            "position": -0.010713,
+            "position_std": 0.138421,
+            "t": 0.4,
+            "velocity": 0.268085,
+            "velocity_std": 0.071028,
+            "y": -0.015482
+        },
+        {
+            "position": 0.016104,
+            "position_std": 0.133913,
+            "t": 0.5,
+            "velocity": 0.26825,
+            "velocity_std": 0.069756,
+root@63ebf5789227:/app/build# cat /app/data/cache/run_alpha.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(list(d.keys())); print('series key
+s:', list(d['series'].keys())); print('t len:', len(d['series']['t'])); print('y len:', len(d['series']['y']))"
+['fetched_at_utc', 'meta', 'run_id', 'series']
+series keys: ['t', 'y']
+t len: 60
+y len: 60
+root@63ebf5789227:/app/build# cat /app/data/smooth/run_alpha.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(list(d.keys())); print('timesteps
+ len:', len(d['timesteps'])); print('timesteps[0]:', d['timesteps'][0])"
+['run_id', 'sample_rate_hz', 'timesteps']
+timesteps len: 60
+timesteps[0]: {'position': -0.117853, 'position_std': 0.158384, 't': 0.0, 'velocity': 0.26764, 'velocity_std': 0.076107, 'y': -0.085245}
+root@63ebf5789227:/app/build#

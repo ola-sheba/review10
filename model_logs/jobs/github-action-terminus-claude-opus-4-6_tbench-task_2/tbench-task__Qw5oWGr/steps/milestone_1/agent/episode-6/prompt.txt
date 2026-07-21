@@ -1,0 +1,11 @@
+New Terminal Output:
+
+root@cd023a838ea8:/app# rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache && echo "OK: exit
+$?"
+OK: exit 0
+root@cd023a838ea8:/app# curl -s http://127.0.0.1:5000/api/v1/experiments/run_alpha/series | python3 -m json.tool > /tmp/api_series.json && python3 -c "import js
+on; a=json.load(open('/tmp/api_series.json')); b=json.load(open('/app/data/cache/run_alpha.json')); print('series match:', a == b['series'])"
+series match: True
+root@cd023a838ea8:/app# ls /app/data/cache/ | wc -l
+5
+root@cd023a838ea8:/app#

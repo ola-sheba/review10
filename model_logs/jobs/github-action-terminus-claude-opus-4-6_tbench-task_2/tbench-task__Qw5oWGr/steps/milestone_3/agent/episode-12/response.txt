@@ -1,0 +1,14 @@
+{
+  "analysis": "Build succeeded. Let me run the report command and check the output format.",
+  "plan": "Run the report command and verify the output has proper 6-decimal formatting.",
+  "commands": [
+    {
+      "keystrokes": "/app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json\n",
+      "duration": 2.0
+    },
+    {
+      "keystrokes": "cat /app/output/analysis_report.json\n",
+      "duration": 0.1
+    }
+  ]
+}

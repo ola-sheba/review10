@@ -1,0 +1,53 @@
+New Terminal Output:
+
+root@df83404faf07:/app# head -20 /app/src/smooth.cpp
+#include "kalman_analyzer/smooth.hpp"
+#include "kalman_analyzer/kalman.hpp"
+#include "kalman_analyzer/util.hpp"
+
+#include <nlohmann/json.hpp>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+#include <cmath>
+#include <algorithm>
+
+namespace fs = std::filesystem;
+using json = nlohmann::json;
+
+namespace kalman_analyzer {
+
+namespace {
+
+root@df83404faf07:/app# tail -20 /app/src/smooth.cpp
+
+            // Write output file
+            std::string out_path = out_dir + "/" + meta.run_id + ".json";
+            std::ofstream ofs(out_path);
+            if (!ofs) {
+                std::cerr << "Cannot write " << out_path << "\n";
+                return 1;
+            }
+            ofs << output.dump(2) << "\n";
+            ofs.close();
+        }
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "smooth error: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+root@df83404faf07:/app# cd /app/build && cmake .. -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -5
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@df83404faf07:/app/build# make -j$(nproc) 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@df83404faf07:/app/build#

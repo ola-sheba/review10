@@ -1,0 +1,380 @@
+New Terminal Output:
+
+root@c9852f753c14:/app# ls -ლა
+ls: invalid option -- ''
+Try 'ls --help' for more information.
+root@c9852f753c14:/app# ls -la /app/src /app/include/kalman_analyzer
+/app/include/kalman_analyzer:
+total 24
+drwxrwxrwx 2 root root 109 May 26 11:36 .
+drwxrwxrwx 3 root root  29 May 26 11:36 ..
+-rwxrwxrwx 1 root root 167 May 26 11:36 fetch.hpp
+-rwxrwxrwx 1 root root 141 May 26 11:36 http.hpp
+-rwxrwxrwx 1 root root 458 May 26 11:36 kalman.hpp
+-rwxrwxrwx 1 root root 216 May 26 11:36 report.hpp
+-rwxrwxrwx 1 root root 169 May 26 11:36 smooth.hpp
+-rwxrwxrwx 1 root root 233 May 26 11:36 util.hpp
+
+/app/src:
+total 32
+drwxrwxrwx  2 root root  125 May 26 11:36 .
+drwxrwxrwx 13 root root  184 May 26 11:37 ..
+-rwxrwxrwx  1 root root 4572 May 26 11:39 fetch.cpp
+-rwxrwxrwx  1 root root 1137 May 26 11:36 http.cpp
+-rwxrwxrwx  1 root root  775 May 26 11:36 kalman.cpp
+-rwxrwxrwx  1 root root 1877 May 26 11:36 main.cpp
+-rwxrwxrwx  1 root root  263 May 26 11:36 report.cpp
+-rwxrwxrwx  1 root root  242 May 26 11:36 smooth.cpp
+-rwxrwxrwx  1 root root 1174 May 26 11:36 util.cpp
+root@c9852f753c14:/app# sed -n '1,200p' /app/src/smooth.cpp
+#include "kalman_analyzer/smooth.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_smooth(const std::string &, const std::string &) {
+    std::cerr << "smooth not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# sed -n '1,260p' /app/include/kalman_analyzer/kalman.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+struct Meta {
+    std::string run_id;
+    double sample_rate_hz{};
+    double dt{};
+    double q_process{};
+    double r_measurement{};
+    double x0_position{};
+    double x0_velocity{};
+    double p0_position_variance{};
+    double p0_velocity_variance{};
+    int n_timesteps{};
+};
+
+Meta meta_from_json(const nlohmann::json &meta);
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# ls -la /app/data/cache | head
+total 20
+drwxr-xr-x 2 root root  114 May 26 11:40 .
+drwxrwxrwx 5 root root   70 May 26 11:40 ..
+-rw-r--r-- 1 root root  188 May 26 11:40 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:40 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:40 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:40 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:40 run_gamma.json
+root@c9852f753c14:/app# ls -la /app/data/cache | grep -E '^-' | awk '{print $9}' | head
+manifest.json
+run_alpha.json
+run_beta.json
+run_delta.json
+run_gamma.json
+root@c9852f753c14:/app# first_run=$(ls /app/data/cache/run_*.json 2>/dev/null | head -n1); echo "$first_run"; sed -n '1,200p' "$first_run"
+/app/data/cache/run_alpha.json
+{
+  "fetched_at_utc": "2026-05-26T11:40:15Z",
+  "meta": {
+    "dt": 0.1,
+    "label": "thermal_probe_a",
+    "n_timesteps": 60,
+    "p0_position_variance": 1.0,
+    "p0_velocity_variance": 0.25,
+    "q_process": 0.02,
+    "r_measurement": 0.35,
+    "run_id": "run_alpha",
+    "sample_rate_hz": 10.0,
+    "x0_position": 0.0,
+    "x0_velocity": 0.15
+  },
+  "run_id": "run_alpha",
+  "series": {
+    "t": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9,
+      3.0,
+      3.1,
+      3.2,
+      3.3,
+      3.4,
+      3.5,
+      3.6,
+      3.7,
+      3.8,
+      3.9,
+      4.0,
+      4.1,
+      4.2,
+      4.3,
+      4.4,
+      4.5,
+      4.6,
+      4.7,
+      4.8,
+      4.9,
+      5.0,
+      5.1,
+      5.2,
+      5.3,
+      5.4,
+      5.5,
+      5.6,
+      5.7,
+      5.8,
+      5.9
+    ],
+    "y": [
+      -0.085245,
+      -0.087291,
+      -0.035855,
+      0.460299,
+      -0.015482,
+      -0.810846,
+      0.286602,
+      -0.053159,
+      -0.008354,
+      0.203558,
+      0.287429,
+      0.853371,
+      0.568471,
+      0.260377,
+      -0.226797,
+      -0.375282,
+      0.385738,
+      1.030646,
+      0.294645,
+      0.222098,
+      0.614603,
+      -0.544929,
+      0.145254,
+      0.635102,
+      0.876713,
+      0.232642,
+      0.612799,
+      0.551845,
+      0.882831,
+      -0.223591,
+      0.786182,
+      -0.431002,
+      -1.069981,
+      0.135959,
+      -0.031801,
+      1.043256,
+      0.932985,
+      -0.166214,
+      1.071306,
+      -0.007911,
+      5.048977,
+      4.941127,
+      5.197692,
+      1.129312,
+      1.037691,
+      0.881995,
+      1.074514,
+      0.98808,
+      0.34907,
+      0.310598,
+      0.471963,
+      1.060405,
+      0.63203,
+      2.176851,
+      0.3253,
+      0.174897,
+      1.294635,
+      1.696178,
+      1.169172,
+      1.379476
+    ]
+  }
+}
+root@c9852f753c14:/app# sed -n '1,220p' /app/src/main.cpp
+#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+[... output limited to 10000 bytes; 70 interior bytes omitted ...]
+r");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+root@c9852f753c14:/app# sed -n '1,260p' /app/src/fetch.cpp
+#include "kalman_analyzer/fetch.hpp"
+
+#include "kalman_analyzer/http.hpp"
+#include "kalman_analyzer/util.hpp"
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+namespace kalman_analyzer {
+namespace {
+
+std::string join_url(const std::string &base, const std::string &path) {
+    if (base.empty()) return path;
+    if (!path.empty() && path[0] == '/') {
+        if (!base.empty() && base.back() == '/') return base.substr(0, base.size() - 1) + path;
+        return base + path;
+    }
+    if (!base.empty() && base.back() == '/') return base + path;
+    return base + "/" + path;
+}
+
+void write_text_file(const std::filesystem::path &path, const std::string &body) {
+    std::ofstream out(path, std::ios::binary);
+    if (!out) {
+        throw std::runtime_error("failed to open file for write: " + path.string());
+    }
+    out.write(body.data(), static_cast<std::streamsize>(body.size()));
+    if (!out) {
+        throw std::runtime_error("failed to write file: " + path.string());
+    }
+}
+
+nlohmann::json http_get_json(const std::string &url) {
+    const std::string body = http_get(url);
+    return nlohmann::json::parse(body);
+}
+
+}  // namespace
+
+int run_fetch(const std::string &base_url, const std::string &out_dir) {
+    try {
+        namespace fs = std::filesystem;
+
+        const std::string fetched_at = utc_now_iso();
+        const fs::path out_path(out_dir);
+        const fs::path tmp_path = out_path.string() + ".tmp_fetch";
+
+        // Start from a clean temp directory.
+        std::error_code ec;
+        fs::remove_all(tmp_path, ec);
+        ec.clear();
+        fs::create_directories(tmp_path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to create temp out dir: " + tmp_path.string());
+        }
+
+        // 1) enumerate runs
+        const auto experiments_url = join_url(base_url, "/api/v1/experiments");
+        const nlohmann::json experiments = http_get_json(experiments_url);
+        if (!experiments.is_object() || !experiments.contains("runs") || !experiments["runs"].is_array()) {
+            throw std::runtime_error("unexpected experiments response");
+        }
+
+        const std::string api_version = experiments.value("api_version", "");
+        if (!experiments.contains("seed")) {
+            throw std::runtime_error("experiments response missing seed");
+        }
+        const int seed = experiments["seed"].get<int>();
+
+        std::vector<std::string> run_ids;
+        for (const auto &run : experiments["runs"]) {
+            if (!run.is_object() || !run.contains("run_id")) {
+                throw std::runtime_error("experiments.runs entry missing run_id");
+            }
+            run_ids.push_back(run["run_id"].get<std::string>());
+        }
+        std::sort(run_ids.begin(), run_ids.end());
+
+        // 2) fetch per-run meta and series; write cache files
+        for (const auto &run_id : run_ids) {
+            const auto meta_url = join_url(base_url, "/api/v1/experiments/" + run_id + "/meta");
+            const auto series_url = join_url(base_url, "/api/v1/experiments/" + run_id + "/series");
+
+            const nlohmann::json meta = http_get_json(meta_url);
+            const nlohmann::json series = http_get_json(series_url);
+
+            nlohmann::json cache = nlohmann::json::object();
+            cache["run_id"] = run_id;
+            cache["meta"] = meta;
+            cache["series"] = series;
+            cache["fetched_at_utc"] = fetched_at;
+
+            const fs::path cache_file = tmp_path / (run_id + ".json");
+            write_text_file(cache_file, cache.dump(2) + "\n");
+        }
+
+        // 3) write manifest after per-run files
+        nlohmann::json manifest = nlohmann::json::object();
+        manifest["fetched_at_utc"] = fetched_at;
+        manifest["api_version"] = api_version;
+        manifest["seed"] = seed;
+        manifest["run_count"] = static_cast<int>(run_ids.size());
+        manifest["run_ids"] = run_ids;
+        write_text_file(tmp_path / "manifest.json", manifest.dump(2) + "\n");
+
+        // 4) replace output directory contents (hygiene)
+        fs::remove_all(out_path, ec);
+        ec.clear();
+        fs::rename(tmp_path, out_path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to move temp dir into place: " + ec.message());
+        }
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "fetch failed: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app#

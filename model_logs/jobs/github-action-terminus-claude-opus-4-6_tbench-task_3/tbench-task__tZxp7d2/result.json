@@ -1,0 +1,218 @@
+{
+    "id": "977be488-5101-4051-b0ab-3356683c1218",
+    "task_name": "tbench-task",
+    "trial_name": "tbench-task__tZxp7d2",
+    "trial_uri": "file:///root/jobs/github-action-terminus-claude-opus-4-6_tbench-task_3/tbench-task__tZxp7d2",
+    "task_id": {
+        "path": "harbor_tasks/tbench-task"
+    },
+    "source": null,
+    "task_checksum": "469cbbf8b8364e4a47d3cf7b851ea97958324e76f28a73473aeadcf069a015d4",
+    "config": {
+        "task": {
+            "path": "harbor_tasks/tbench-task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "tbench-task__tZxp7d2",
+        "trials_dir": "jobs/github-action-terminus-claude-opus-4-6_tbench-task_3",
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "terminus-2",
+            "import_path": null,
+            "model_name": "openai/@anthropic/claude-opus-4-6",
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "kwargs": {
+                "model_info": {
+                    "max_input_tokens": 200000,
+                    "max_output_tokens": 16384
+                }
+            },
+            "env": {}
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "suppress_override_warnings": false,
+            "mounts_json": null,
+            "env": {},
+            "kwargs": {}
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "env": {},
+            "disable": false
+        },
+        "artifacts": [],
+        "job_id": "ef722b25-bd84-4b58-a888-9abbeedd4969"
+    },
+    "agent_info": {
+        "name": "terminus-2",
+        "version": "2.0.0",
+        "model_info": {
+            "name": "@anthropic/claude-opus-4-6",
+            "provider": "openai"
+        }
+    },
+    "agent_result": null,
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.6666666666666666
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-05-26T11:36:39.854988Z",
+    "finished_at": "2026-05-26T11:45:58.555215Z",
+    "environment_setup": {
+        "started_at": "2026-05-26T11:36:39.943936Z",
+        "finished_at": "2026-05-26T11:37:52.094540Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-05-26T11:37:52.094586Z",
+        "finished_at": "2026-05-26T11:37:53.830657Z"
+    },
+    "agent_execution": null,
+    "verifier": null,
+    "step_results": [
+        {
+            "step_name": "milestone_1",
+            "agent_result": {
+                "n_input_tokens": 60838,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 4649,
+                "cost_usd": null,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 8,
+                    "api_request_times_msec": [
+                        6761.313676834106,
+                        5192.395210266113,
+                        10071.321487426758,
+                        19208.42432975769,
+                        8189.532279968262,
+                        10640.59329032898,
+                        8169.04091835022,
+                        6143.79358291626
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 1.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:37:53.939099Z",
+                "finished_at": "2026-05-26T11:39:43.270690Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:39:43.389183Z",
+                "finished_at": "2026-05-26T11:39:46.997832Z"
+            }
+        },
+        {
+            "step_name": "milestone_2",
+            "agent_result": {
+                "n_input_tokens": 170436,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 12352,
+                "cost_usd": null,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 12,
+                    "api_request_times_msec": [
+                        4925.155878067017,
+                        4739.804029464722,
+                        7661.602973937988,
+                        40537.601709365845,
+                        4826.813697814941,
+                        25333.304166793823,
+                        17374.664306640625,
+                        18053.59435081482,
+                        16191.248178482056,
+                        17352.421522140503,
+                        5779.9224853515625,
+                        5479.946851730347
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 0.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:39:47.115171Z",
+                "finished_at": "2026-05-26T11:43:06.927778Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:43:07.044174Z",
+                "finished_at": "2026-05-26T11:43:09.314798Z"
+            }
+        },
+        {
+            "step_name": "milestone_3",
+            "agent_result": {
+                "n_input_tokens": 128774,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 8650,
+                "cost_usd": null,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 12,
+                    "api_request_times_msec": [
+                        5423.051595687866,
+                        5023.213863372803,
+                        5223.454475402832,
+                        6068.577289581299,
+                        6942.065954208374,
+                        35023.68116378784,
+                        4581.503391265869,
+                        10097.698450088501,
+                        8931.275129318237,
+                        14764.383792877197,
+                        19149.983882904053,
+                        9832.112789154053
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 1.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:43:09.430169Z",
+                "finished_at": "2026-05-26T11:45:44.679317Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:45:44.816285Z",
+                "finished_at": "2026-05-26T11:45:47.164400Z"
+            }
+        }
+    ]
+}

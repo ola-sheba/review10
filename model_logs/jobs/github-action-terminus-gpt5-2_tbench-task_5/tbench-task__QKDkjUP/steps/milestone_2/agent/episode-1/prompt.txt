@@ -1,0 +1,229 @@
+New Terminal Output:
+
+root@a6c24e50a649:/app# ls -la
+total 4
+drwxrwxrwx 13 root root 184 May 26 11:37 .
+drwxr-xr-x 21 root root 314 May 26 11:39 ..
+-rwxrwxrwx  1 root root 463 May 26 11:36 CMakeLists.txt
+drwxrwxrwx  3 root root 112 May 26 11:39 build
+drwxrwxrwx  2 root root  56 May 26 11:36 config
+drwxrwxrwx  5 root root  70 May 26 11:39 data
+drwxrwxrwx  2 root root  77 May 26 11:36 docs
+drwxrwxrwx  2 root root  57 May 26 11:36 examples
+drwxrwxrwx  3 root root  29 May 26 11:36 include
+drwxrwxrwx  3 root root  49 May 26 11:36 lab_api
+drwxrwxrwx  2 root root   6 May 26 11:37 output
+drwxrwxrwx  2 root root  24 May 26 11:36 scripts
+drwxrwxrwx  2 root root 125 May 26 11:36 src
+drwxrwxrwx  3 root root  22 May 26 11:36 third_party
+root@a6c24e50a649:/app# find /app -maxdepth 3 -type f -name 'smooth.cpp' -o -name 'kalman.hpp' -o -name 'kalman.cpp' -o -name 'main.cpp' -o -name 'cli.cpp'
+/app/include/kalman_analyzer/kalman.hpp
+/app/src/kalman.cpp
+/app/src/main.cpp
+/app/src/smooth.cpp
+root@a6c24e50a649:/app# sed -n '1,200p' /app/src/smooth.cpp
+#include "kalman_analyzer/smooth.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_smooth(const std::string &, const std::string &) {
+    std::cerr << "smooth not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+root@a6c24e50a649:/app# sed -n '1,240p' /app/include/kalman_analyzer/kalman.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+struct Meta {
+    std::string run_id;
+    double sample_rate_hz{};
+    double dt{};
+    double q_process{};
+    double r_measurement{};
+    double x0_position{};
+    double x0_velocity{};
+    double p0_position_variance{};
+    double p0_velocity_variance{};
+    int n_timesteps{};
+};
+
+Meta meta_from_json(const nlohmann::json &meta);
+
+}  // namespace kalman_analyzer
+root@a6c24e50a649:/app# ls -la /app/data/cache || true
+total 20
+drwxr-xr-x 2 root root  114 May 26 11:39 .
+drwxrwxrwx 5 root root   70 May 26 11:39 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+root@a6c24e50a649:/app# ls -la /app/data/cache | head
+total 20
+drwxr-xr-x 2 root root  114 May 26 11:39 .
+drwxrwxrwx 5 root root   70 May 26 11:39 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+root@a6c24e50a649:/app# ls -1 /app/data/cache/run_*.json 2>/dev/null | head -n 5
+/app/data/cache/run_alpha.json
+/app/data/cache/run_beta.json
+/app/data/cache/run_delta.json
+/app/data/cache/run_gamma.json
+root@a6c24e50a649:/app# RUN=$(ls -1 /app/data/cache/run_*.json 2>/dev/null | head -n 1); echo "$RUN"; [ -n "$RUN" ] && sed -n '1,260p' "$RUN"
+/app/data/cache/run_alpha.json
+{
+  "fetched_at_utc": "2026-05-26T11:39:31Z",
+  "meta": {
+    "dt": 0.1,
+    "label": "thermal_probe_a",
+    "n_timesteps": 60,
+    "p0_position_variance": 1.0,
+    "p0_velocity_variance": 0.25,
+    "q_process": 0.02,
+    "r_measurement": 0.35,
+    "run_id": "run_alpha",
+    "sample_rate_hz": 10.0,
+    "x0_position": 0.0,
+    "x0_velocity": 0.15
+  },
+  "run_id": "run_alpha",
+  "series": {
+    "t": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9,
+      3.0,
+      3.1,
+      3.2,
+      3.3,
+      3.4,
+      3.5,
+      3.6,
+      3.7,
+      3.8,
+      3.9,
+      4.0,
+      4.1,
+      4.2,
+      4.3,
+      4.4,
+      4.5,
+      4.6,
+      4.7,
+      4.8,
+      4.9,
+      5.0,
+      5.1,
+      5.2,
+      5.3,
+      5.4,
+      5.5,
+      5.6,
+      5.7,
+      5.8,
+      5.9
+    ],
+    "y": [
+      -0.085245,
+      -0.087291,
+      -0.035855,
+      0.460299,
+      -0.015482,
+      -0.810846,
+      0.286602,
+      -0.053159,
+      -0.008354,
+      0.203558,
+      0.287429,
+      0.853371,
+      0.568471,
+      0.260377,
+      -0.226797,
+      -0.375282,
+      0.385738,
+      1.030646,
+      0.294645,
+      0.222098,
+      0.614603,
+      -0.544929,
+      0.145254,
+      0.635102,
+      0.876713,
+      0.232642,
+      0.612799,
+      0.551845,
+      0.882831,
+      -0.223591,
+      0.786182,
+      -0.431002,
+      -1.069981,
+      0.135959,
+      -0.031801,
+      1.043256,
+      0.932985,
+      -0.166214,
+      1.071306,
+      -0.007911,
+      5.048977,
+      4.941127,
+      5.197692,
+      1.129312,
+      1.037691,
+      0.881995,
+      1.074514,
+      0.98808,
+      0.34907,
+      0.310598,
+      0.471963,
+      1.060405,
+      0.63203,
+      2.176851,
+      0.3253,
+      0.174897,
+      1.294635,
+      1.696178,
+      1.169172,
+      1.379476
+    ]
+  }
+}
+root@a6c24e50a649:/app#

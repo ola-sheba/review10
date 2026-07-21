@@ -1,0 +1,21 @@
+New Terminal Output:
+
+root@63ebf5789227:/app# curl -s http://127.0.0.1:5000/api/v1/experiments/run_alpha/series | python3 -m json.tool > /tmp/api_series.json && python3 -c "import js
+on; cache=json.load(open('/app/data/cache/run_alpha.json')); api=json.load(open('/tmp/api_series.json')); print('series match:', cache['series'] == api)"
+series match: True
+root@63ebf5789227:/app# curl -s http://127.0.0.1:5000/api/v1/experiments/run_alpha/meta | python3 -m json.tool > /tmp/api_meta.json && python3 -c "import json;
+cache=json.load(open('/app/data/cache/run_alpha.json')); api=json.load(open('/tmp/api_meta.json')); print('meta match:', cache['meta'] == api)"
+meta match: True
+root@63ebf5789227:/app# /app/build/kalman_analyzer; echo "Exit: $?"
+Usage:
+  kalman_analyzer fetch --base-url <url> --out-dir <path>
+  kalman_analyzer smooth --cache-dir <path> --out-dir <path>
+  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>
+Exit: 2
+root@63ebf5789227:/app# /app/build/kalman_analyzer fetch; echo "Exit: $?"
+Usage:
+  kalman_analyzer fetch --base-url <url> --out-dir <path>
+  kalman_analyzer smooth --cache-dir <path> --out-dir <path>
+  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>
+Exit: 2
+root@63ebf5789227:/app#

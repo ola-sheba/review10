@@ -1,0 +1,13 @@
+{
+  "run_id": "run_delta",
+  "label": "control_baseline",
+  "sample_rate_hz": 10.0,
+  "dt": 0.1,
+  "q_process": 0.03,
+  "r_measurement": 0.5,
+  "x0_position": 1.5,
+  "x0_velocity": 0.0,
+  "p0_position_variance": 0.6,
+  "p0_velocity_variance": 0.15,
+  "n_timesteps": 60
+}

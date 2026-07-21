@@ -1,0 +1,6 @@
+{
+  "analysis": "Implemented `smooth` in /app/src/smooth.cpp with forward Kalman filter + RTS backward smoother, reading only cache run_*.json files and writing one output per run into /app/data/smooth. Build succeeds. Smooth command exits 0 and produces 4 files matching 4 cache runs. Output schema and 6-decimal rounding are in place via round_json6. Fetch subcommand still behaves as before (returns usage exit code 2 when invoked without required flags), and we did not modify fetch code.",
+  "plan": "No further changes needed; mark task complete for grading.",
+  "commands": [],
+  "task_complete": true
+}

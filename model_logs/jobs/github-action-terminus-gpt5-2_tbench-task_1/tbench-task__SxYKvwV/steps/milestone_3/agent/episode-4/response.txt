@@ -1,0 +1,27 @@
+{
+  "analysis": "CLI wiring in main.cpp already dispatches to run_report with required flags. CMake already includes src/report.cpp in the build, so implementing run_report and rebuilding is sufficient. Next step: view util.hpp and patterns in fetch/smooth for JSON IO and filesystem iteration, then implement full report logic in src/report.cpp using those conventions.",
+  "plan": "1) Open util.hpp and fetch/smooth implementations to reuse JSON read/write helpers (or implement locally if none). 2) Implement report.cpp: list cache_dir entries, select only filenames matching ^run_.*\\.json$, sort by run_id (stem), load cache and smooth JSON, validate lengths, compute residuals, mean/std (population divisor N), z, max_abs_z, intervals, anomaly_count, and summary fields. 3) Ensure final JSON has generated_at_utc at write time and all floats rounded to 6 decimals (via round_json6). 4) Rebuild and run report command to produce output, then inspect with python for schema sanity and key ordering/sorting.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,260p' include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' src/fetch.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,320p' src/smooth.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,220p' include/kalman_analyzer/smooth.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,220p' include/kalman_analyzer/fetch.hpp\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

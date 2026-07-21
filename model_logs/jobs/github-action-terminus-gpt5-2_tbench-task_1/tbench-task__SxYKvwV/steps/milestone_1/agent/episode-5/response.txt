@@ -1,0 +1,6 @@
+{
+  "analysis": "Implemented `fetch` in /app/src/fetch.cpp. Built /app/build/kalman_analyzer successfully. Verified against the live API that manifest fields match the experiments list, run_ids are sorted, run_count is correct, per-run cache files contain run_id/meta/series/fetched_at_utc, meta and series match API responses exactly, fetched_at_utc is consistent, directory hygiene is satisfied, and deleting cache + re-fetch reproduces series exactly.",
+  "plan": "No further changes needed; mark the task complete.",
+  "commands": [],
+  "task_complete": true
+}

@@ -1,0 +1,11 @@
+{
+  "analysis": "Everything is working correctly:\n- fetch exits 0 on success, 2 on invalid usage\n- manifest.json contains all required fields (api_version, seed, run_count, run_ids sorted)\n- Per-run cache files contain run_id, meta, series, fetched_at_utc\n- Series and meta data match live API responses exactly\n- Only expected files in the cache directory\n- Exit codes are correct (0 success, 2 invalid usage)\n\nLet me do the final anti-cheat check - delete cache and re-fetch to confirm reproducibility.",
+  "plan": "Run the anti-cheat test: delete cache and re-fetch, verify series arrays still match the API.",
+  "commands": [
+    {
+      "keystrokes": "rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache && python3 -c \"import json, subprocess; api=json.loads(subprocess.check_output(['curl','-s','http://127.0.0.1:5000/api/v1/experiments/run_gamma/series'])); cache=json.load(open('/app/data/cache/run_gamma.json')); print('anti-cheat pass:', cache['series'] == api)\"\n",
+      "duration": 5.0
+    }
+  ],
+  "task_complete": true
+}

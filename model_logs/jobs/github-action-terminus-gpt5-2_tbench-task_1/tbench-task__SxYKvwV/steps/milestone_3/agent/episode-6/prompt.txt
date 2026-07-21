@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>         write_text_file(outp, report.dump(2) + "\n");
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "report failed: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> CPP
+root@c9852f753c14:/app# cmake --build build -j 2
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+/app/src/report.cpp: In function ‘nlohmann::json_abi_v3_11_3::json kalman_analyzer::read_json_file(const std::filesystem::__cxx11::path&)’:
+/app/src/report.cpp:29:22: error: ‘read_text_file’ was not declared in this scope; did you mean ‘read_json_file’?
+   29 |     const auto txt = read_text_file(p);
+      |                      ^~~~~~~~~~~~~~
+      |                      read_json_file
+/app/src/report.cpp: In function ‘int kalman_analyzer::run_report(const std::string&, const std::string&, const std::string&)’:
+/app/src/report.cpp:184:9: error: ‘write_text_file’ was not declared in this scope
+  184 |         write_text_file(outp, report.dump(2) + "\n");
+      |         ^~~~~~~~~~~~~~~
+gmake[2]: *** [CMakeFiles/kalman_analyzer.dir/build.make:146: CMakeFiles/kalman_analyzer.dir/src/report.cpp.o] Error 1
+gmake[1]: *** [CMakeFiles/Makefile2:83: CMakeFiles/kalman_analyzer.dir/all] Error 2
+gmake: *** [Makefile:91: all] Error 2
+root@c9852f753c14:/app# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+report not implemented
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json
+> p='/app/output/analysis_report.json'
+> obj=json.load(open(p))
+> print('generated_at_utc', obj.get('generated_at_utc'))
+> print('runs', len(obj.get('runs',[])))
+> print('summary', obj.get('summary'))
+> print('first run keys', obj['runs'][0].keys())
+> print('first run anomaly_count', obj['runs'][0]['anomaly_count'])
+> PY
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/app/output/analysis_report.json'
+root@c9852f753c14:/app#

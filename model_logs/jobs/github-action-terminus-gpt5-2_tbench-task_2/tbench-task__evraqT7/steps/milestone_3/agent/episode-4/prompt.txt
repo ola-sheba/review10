@@ -1,0 +1,41 @@
+Current Terminal Screen:
+> +        nlohmann::json report;
+> +        report["generated_at_utc"] = utc_now_iso();
+> +        report["runs"] = runs;
+> +        report["summary"] = summary;
+> +
+> +        write_json(out_path, report);
+> +        return 0;
+> +    } catch (const std::exception &e) {
+> +        std::cerr << "report failed: " << e.what() << "\n";
+> +        return 1;
+> +    }
+>  }
+>
+>  }  // namespace kalman_analyzer
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@0e093f4f42d1:/app# cmake --build /app/build -j 4
+[100%] Built target kalman_analyzer
+root@0e093f4f42d1:/app# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+report not implemented
+root@0e093f4f42d1:/app# python3 -c "import json;print(json.load(open('/app/output/analysis_report.json')).keys())"
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json;print(json.load(open('/app/output/analysis_report.json')).keys())
+                                ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/app/output/analysis_report.json'
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json
+> r=json.load(open('/app/output/analysis_report.json'))
+> print('generated_at_utc',r['generated_at_utc'])
+> print('runs', [x['run_id'] for x in r['runs']])
+> print('summary', r['summary'])
+> for run in r['runs']:
+>     print(run['run_id'], run['residual_mean'], run['residual_std'], run['max_abs_z'], run['anomaly_count'])
+> PY
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/app/output/analysis_report.json'
+root@0e093f4f42d1:/app#

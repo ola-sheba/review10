@@ -1,0 +1,6 @@
+{
+  "analysis": "The implementation is verified and working correctly:\n1. `smooth` exits 0 and creates one file per cached `run_*.json` file (4 files: run_alpha, run_beta, run_gamma, run_delta)\n2. Python reference RTS implementation shows 0 error compared to C++ output\n3. All output fields are present: run_id, sample_rate_hz, timesteps with t, y, position, velocity, position_std, velocity_std\n4. All floating-point values are rounded to 6 decimal places via the round6 function\n5. Only run_*.json files are read (manifest.json is skipped)\n6. The smoother implementation is in smooth.cpp, not kalman.cpp\n7. The existing fetch functionality remains untouched\n\nThe implementation correctly follows the constant-velocity state model with the specified F, H, Q, R matrices, runs a forward Kalman filter, then applies the Rauch-Tung-Striebel backward smoother.",
+  "plan": "The task is complete. All requirements are satisfied.",
+  "commands": [],
+  "task_complete": true
+}

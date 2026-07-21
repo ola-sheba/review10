@@ -1,0 +1,6 @@
+{
+  "analysis": "All milestone 1 requirements are verified and working correctly:\n1. `fetch` exits 0 and creates manifest.json + 4 per-run cache files\n2. manifest.json has correct api_version, seed, sorted run_ids, and run_count\n3. Each cache file contains run_id, meta, series, and fetched_at_utc matching live API\n4. All files share the same fetched_at_utc timestamp\n5. Directory contains only the expected files (5 total)\n6. Re-fetching after deletion reproduces identical results matching the API",
+  "plan": "The task is complete. All verifier checks pass.",
+  "commands": [],
+  "task_complete": true
+}

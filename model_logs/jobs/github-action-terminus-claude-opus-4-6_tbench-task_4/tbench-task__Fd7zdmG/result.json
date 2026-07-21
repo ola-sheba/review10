@@ -1,0 +1,219 @@
+{
+    "id": "926b3c45-d092-4cbf-9454-c895ffaa43b4",
+    "task_name": "tbench-task",
+    "trial_name": "tbench-task__Fd7zdmG",
+    "trial_uri": "file:///root/jobs/github-action-terminus-claude-opus-4-6_tbench-task_4/tbench-task__Fd7zdmG",
+    "task_id": {
+        "path": "harbor_tasks/tbench-task"
+    },
+    "source": null,
+    "task_checksum": "469cbbf8b8364e4a47d3cf7b851ea97958324e76f28a73473aeadcf069a015d4",
+    "config": {
+        "task": {
+            "path": "harbor_tasks/tbench-task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "tbench-task__Fd7zdmG",
+        "trials_dir": "jobs/github-action-terminus-claude-opus-4-6_tbench-task_4",
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "terminus-2",
+            "import_path": null,
+            "model_name": "openai/@anthropic/claude-opus-4-6",
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "kwargs": {
+                "model_info": {
+                    "max_input_tokens": 200000,
+                    "max_output_tokens": 16384
+                }
+            },
+            "env": {}
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "suppress_override_warnings": false,
+            "mounts_json": null,
+            "env": {},
+            "kwargs": {}
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "env": {},
+            "disable": false
+        },
+        "artifacts": [],
+        "job_id": "099d9a94-f2cf-4ce3-a5d0-6bda2e2b4299"
+    },
+    "agent_info": {
+        "name": "terminus-2",
+        "version": "2.0.0",
+        "model_info": {
+            "name": "@anthropic/claude-opus-4-6",
+            "provider": "openai"
+        }
+    },
+    "agent_result": null,
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.6666666666666666
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-05-26T11:36:50.074929Z",
+    "finished_at": "2026-05-26T11:47:06.476171Z",
+    "environment_setup": {
+        "started_at": "2026-05-26T11:36:50.144555Z",
+        "finished_at": "2026-05-26T11:37:59.055415Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-05-26T11:37:59.055463Z",
+        "finished_at": "2026-05-26T11:38:00.893338Z"
+    },
+    "agent_execution": null,
+    "verifier": null,
+    "step_results": [
+        {
+            "step_name": "milestone_1",
+            "agent_result": {
+                "n_input_tokens": 64028,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 5090,
+                "cost_usd": null,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 8,
+                    "api_request_times_msec": [
+                        7252.600431442261,
+                        6676.611661911011,
+                        12480.111598968506,
+                        26801.23281478882,
+                        5238.507270812988,
+                        12257.359743118286,
+                        8458.854913711548,
+                        6666.159391403198
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 1.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:38:01.020901Z",
+                "finished_at": "2026-05-26T11:40:02.066274Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:40:02.189265Z",
+                "finished_at": "2026-05-26T11:40:05.949233Z"
+            }
+        },
+        {
+            "step_name": "milestone_2",
+            "agent_result": {
+                "n_input_tokens": 117296,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 13644,
+                "cost_usd": null,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 10,
+                    "api_request_times_msec": [
+                        4082.5490951538086,
+                        5377.400159835815,
+                        7111.537933349609,
+                        39946.829080581665,
+                        5167.899370193481,
+                        33445.549964904785,
+                        47281.42738342285,
+                        18159.966707229614,
+                        23891.936779022217,
+                        7438.218116760254
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 0.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:40:06.094374Z",
+                "finished_at": "2026-05-26T11:43:46.139898Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:43:46.269238Z",
+                "finished_at": "2026-05-26T11:43:48.696318Z"
+            }
+        },
+        {
+            "step_name": "milestone_3",
+            "agent_result": {
+                "n_input_tokens": 141496,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 8402,
+                "cost_usd": null,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 15,
+                    "api_request_times_msec": [
+                        4923.187017440796,
+                        4479.979991912842,
+                        4415.410280227661,
+                        8273.54121208191,
+                        6093.645095825195,
+                        29477.162837982178,
+                        3248.502492904663,
+                        3871.129274368286,
+                        30975.38137435913,
+                        4577.020168304443,
+                        4534.61766242981,
+                        17507.08770751953,
+                        4605.8385372161865,
+                        9612.688302993774,
+                        15643.957138061523
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 1.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:43:48.826393Z",
+                "finished_at": "2026-05-26T11:46:52.403748Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:46:52.530533Z",
+                "finished_at": "2026-05-26T11:46:55.018689Z"
+            }
+        }
+    ]
+}

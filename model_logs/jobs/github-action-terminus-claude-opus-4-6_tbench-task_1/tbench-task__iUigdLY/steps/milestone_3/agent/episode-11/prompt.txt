@@ -1,0 +1,12 @@
+New Terminal Output:
+FAILED
+root@63ebf5789227:/app/build# curl http://localhost:5000/ 2>/dev/null | head -20
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+root@63ebf5789227:/app/build# /app/build/kalman_analyzer fetch --base-url http://localhost:5000 --out-dir /tmp/test_cache && echo "FETCH OK" || echo "FETCH FAIL
+ED"
+FETCH OK
+root@63ebf5789227:/app/build#

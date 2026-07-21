@@ -1,0 +1,61 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app/build# head -30 /app/output/analysis_report.json
+{
+  "generated_at_utc": "2026-05-26T11:44:33Z",
+  "runs": [
+    {
+      "anomaly_count": 1,
+      "anomaly_intervals": [
+        {
+          "end_index": 42,
+          "end_t": 4.2,
+          "start_index": 40,
+          "start_t": 4.0
+        }
+      ],
+      "max_abs_z": 3.910729,
+      "residual_mean": -0.000844,
+      "residual_std": 1.068095,
+      "run_id": "run_alpha"
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.669774,
+      "residual_mean": 0.000448,
+      "residual_std": 0.842371,
+      "run_id": "run_beta"
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.795249,
+root@87f7bb3648cf:/app/build# python3 -c "
+> import json
+> with open('/app/output/analysis_report.json') as f:
+>     d = json.load(f)
+> print('generated_at_utc:', d['generated_at_utc'])
+> print('total_runs:', d['summary']['total_runs'])
+> print('runs_with_anomalies:', d['summary']['runs_with_anomalies'])
+> print('total_anomaly_points:', d['summary']['total_anomaly_points'])
+> print('worst_run_id:', d['summary']['worst_run_id'])
+> for r in d['runs']:
+>     print(f\"  {r['run_id']}: mean={r['residual_mean']}, std={r['residual_std']}, max_z={r['max_abs_z']}, anomalies={r['anomaly_count']}\")
+>     for ai in r['anomaly_intervals']:
+>         print(f\"    interval: [{ai['start_index']}, {ai['end_index']}] t=[{ai['start_t']}, {ai['end_t']}]\")
+> "
+generated_at_utc: 2026-05-26T11:44:33Z
+total_runs: 4
+runs_with_anomalies: 2
+total_anomaly_points: 6
+worst_run_id: run_gamma
+  run_alpha: mean=-0.000844, std=1.068095, max_z=3.910729, anomalies=1
+    interval: [40, 42] t=[4.0, 4.2]
+  run_beta: mean=0.000448, std=0.842371, max_z=2.669774, anomalies=0
+  run_delta: mean=0.00101, std=0.776736, max_z=2.795249, anomalies=0
+  run_gamma: mean=-0.00072, std=0.9955, max_z=4.423743, anomalies=1
+    interval: [25, 27] t=[1.25, 1.35]
+root@87f7bb3648cf:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth && echo "smooth OK"
+smooth OK
+root@87f7bb3648cf:/app/build#

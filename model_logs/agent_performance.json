@@ -1,0 +1,193 @@
+{
+  "all_agent_stats": {
+    "nop": {
+      "accuracy": 0.0,
+      "n_runs": 1,
+      "n_successes": 0,
+      "n_agent_timeouts": 0,
+      "n_other_failures": 1
+    },
+    "oracle": {
+      "accuracy": 1.0,
+      "n_runs": 3,
+      "n_successes": 3,
+      "n_agent_timeouts": 0,
+      "n_other_failures": 0
+    },
+    "terminus-claude-opus-4-6": {
+      "accuracy": 0.0,
+      "n_runs": 5,
+      "n_successes": 0,
+      "n_agent_timeouts": 0,
+      "n_other_failures": 5
+    },
+    "terminus-gpt5-2": {
+      "accuracy": 0.0,
+      "n_runs": 5,
+      "n_successes": 0,
+      "n_agent_timeouts": 0,
+      "n_other_failures": 5
+    }
+  },
+  "test_results": {
+    "milestone_1::test_m1_fetch_exits_zero_and_writes_all_runs": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_1::test_m1_manifest_matches_api": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_1::test_m1_cache_matches_api_payloads": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_1::test_m1_cache_directory_hygiene": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_1::test_m1_refetch_reproduces_series": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_1::test_m1_reference_fetch_parity": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_2::test_m2_smooth_exits_zero_and_writes_outputs": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_2::test_m2_smooth_passthrough_fields_match_cache": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_2::test_m2_fetch_still_passes": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_2::test_m2_smoothed_states_match_reference": [
+      "failed",
+      "failed",
+      "failed",
+      "failed",
+      "failed",
+      "failed",
+      "failed",
+      "failed",
+      "failed",
+      "failed"
+    ],
+    "milestone_3::test_m3_report_exits_zero_and_writes_schema": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_3::test_m3_report_matches_reference": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "failed",
+      "passed",
+      "passed",
+      "passed"
+    ],
+    "milestone_3::test_m3_prior_milestones_still_pass": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ]
+  },
+  "difficulty": "hard",
+  "solvable": false,
+  "number_of_milestones": 3
+}

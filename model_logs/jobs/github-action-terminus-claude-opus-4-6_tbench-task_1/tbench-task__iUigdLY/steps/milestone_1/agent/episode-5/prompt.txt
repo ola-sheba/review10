@@ -1,0 +1,8 @@
+New Terminal Output:
+
+root@63ebf5789227:/app# sed -i '11a #include <set>' /app/src/fetch.cpp
+root@63ebf5789227:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)" 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@63ebf5789227:/app#

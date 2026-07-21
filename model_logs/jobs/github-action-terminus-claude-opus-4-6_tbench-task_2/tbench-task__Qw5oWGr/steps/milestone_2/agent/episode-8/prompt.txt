@@ -1,0 +1,99 @@
+New Terminal Output:
+
+root@cd023a838ea8:/app/build# python3 << 'PYEOF'
+ j in range(2)]
+        dP = mat_sub(P_smooth[i+1], P_pred[i+1])
+        P_smooth[i] = mat_add(P_filt[i], mat_mul(mat_mul(G, dP), mat_T(G)))
+    with open(f'/app/data/smooth/{run}.json') as f:
+        out = json.load(f)
+    assert out['run_id'] == run
+    assert len(out['timesteps']) == N
+    max_err = 0
+    for i in range(N):
+        ts = out['timesteps'][i]
+        ref_pos = round(x_smooth[i][0], 6)
+        ref_vel = round(x_smooth[i][1], 6)
+        ref_ps = round(math.sqrt(P_smooth[i][0][0]), 6)
+        ref_vs = round(math.sqrt(P_smooth[i][1][1]), 6)
+        err = max(abs(ts['position']-ref_pos), abs(ts['velocity']-ref_vel),
+                 abs(ts['position_std']-ref_ps), abs(ts['velocity_std']-ref_vs))
+        max_err = max(max_err, err)
+    print(f'{run}: max_err={max_err} {"PASS" if max_err<1e-6 else "FAIL"}')
+print('All done')
+PYEOF
+> import json, math, os
+>
+> def mat_mul(A, B):
+>     return [[sum(A[i][k]*B[k][j] for k in range(2)) for j in range(2)] for i in range(2)]
+> def mat_vec(A, v):
+>     return [sum(A[i][k]*v[k] for k in range(2)) for i in range(2)]
+> def mat_add(A, B):
+>     return [[A[i][j]+B[i][j] for j in range(2)] for i in range(2)]
+> def mat_sub(A, B):
+>     return [[A[i][j]-B[i][j] for j in range(2)] for i in range(2)]
+> def mat_T(A):
+>     return [[A[j][i] for j in range(2)] for i in range(2)]
+> def mat_inv(A):
+>     det = A[0][0]*A[1][1] - A[0][1]*A[1][0]
+>     return [[A[1][1]/det, -A[0][1]/det], [-A[1][0]/det, A[0][0]/det]]
+>
+> for run in ['run_alpha', 'run_beta', 'run_gamma', 'run_delta']:
+>     with open(f'/app/data/cache/{run}.json') as f:
+>         doc = json.load(f)
+>     meta = doc['meta']
+>     dt = meta['dt']
+>     q = meta['q_process']
+>     r_meas = meta['r_measurement']
+>     y = doc['series']['y']
+>     N = len(y)
+>     F = [[1, dt], [0, 1]]
+>     Ft = mat_T(F)
+>     Q = [[q*dt**4/4, q*dt**3/2], [q*dt**3/2, q*dt**2]]
+>     x = [meta['x0_position'], meta['x0_velocity']]
+>     P = [[meta['p0_position_variance'], 0], [0, meta['p0_velocity_variance']]]
+>     x_filt, P_filt, x_pred, P_pred = [], [], [], []
+>     for i in range(N):
+>         xp = mat_vec(F, x)
+>         Pp = mat_add(mat_mul(mat_mul(F, P), Ft), Q)
+>         x_pred.append(xp); P_pred.append(Pp)
+>         S = Pp[0][0] + r_meas
+>         K = [Pp[0][0]/S, Pp[1][0]/S]
+>         innov = y[i] - xp[0]
+>         x = [xp[0]+K[0]*innov, xp[1]+K[1]*innov]
+>         KH = [[K[0],0],[K[1],0]]
+>         IKH = [[1-KH[0][0],-KH[0][1]],[-KH[1][0],1-KH[1][1]]]
+>         P = mat_mul(IKH, Pp)
+>         x_filt.append(x[:]); P_filt.append([row[:] for row in P])
+>     x_smooth = [None]*N; P_smooth = [None]*N
+>     x_smooth[N-1] = x_filt[N-1][:]; P_smooth[N-1] = [row[:] for row in P_filt[N-1]]
+>     for i in range(N-2,-1,-1):
+>         PFt = mat_mul(P_filt[i], Ft)
+>         G = mat_mul(PFt, mat_inv(P_pred[i+1]))
+>         dx = [x_smooth[i+1][j]-x_pred[i+1][j] for j in range(2)]
+>         Gdx = mat_vec(G, dx)
+>         x_smooth[i] = [x_filt[i][j]+Gdx[j] for j in range(2)]
+>         dP = mat_sub(P_smooth[i+1], P_pred[i+1])
+>         P_smooth[i] = mat_add(P_filt[i], mat_mul(mat_mul(G, dP), mat_T(G)))
+>     with open(f'/app/data/smooth/{run}.json') as f:
+>         out = json.load(f)
+>     assert out['run_id'] == run
+>     assert len(out['timesteps']) == N
+>     max_err = 0
+>     for i in range(N):
+>         ts = out['timesteps'][i]
+>         ref_pos = round(x_smooth[i][0], 6)
+>         ref_vel = round(x_smooth[i][1], 6)
+>         ref_ps = round(math.sqrt(P_smooth[i][0][0]), 6)
+>         ref_vs = round(math.sqrt(P_smooth[i][1][1]), 6)
+>         err = max(abs(ts['position']-ref_pos), abs(ts['velocity']-ref_vel),
+>                  abs(ts['position_std']-ref_ps), abs(ts['velocity_std']-ref_vs))
+>         max_err = max(max_err, err)
+>     print(f'{run}: max_err={max_err} {"PASS" if max_err<1e-6 else "FAIL"}')
+> print('All done')
+> PYEOF
+run_alpha: max_err=0 PASS
+run_beta: max_err=0 PASS
+run_gamma: max_err=0 PASS
+run_delta: max_err=0 PASS
+All done
+root@cd023a838ea8:/app/build#

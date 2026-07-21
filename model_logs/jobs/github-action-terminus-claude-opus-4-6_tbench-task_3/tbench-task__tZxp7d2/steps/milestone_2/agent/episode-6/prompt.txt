@@ -1,0 +1,15 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app/build# cat /app/data/smooth/run_alpha.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'timesteps: {len(d[\"timesteps\"
+])}, run_id: {d[\"run_id\"]}, sample_rate_hz: {d[\"sample_rate_hz\"]}')"
+timesteps: 60, run_id: run_alpha, sample_rate_hz: 10.0
+root@87f7bb3648cf:/app/build# cat /app/data/smooth/run_beta.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'timesteps: {len(d[\"timesteps\"]
+)}, run_id: {d[\"run_id\"]}, sample_rate_hz: {d[\"sample_rate_hz\"]}')"
+timesteps: 60, run_id: run_beta, sample_rate_hz: 5.0
+root@87f7bb3648cf:/app/build# cat /app/data/smooth/run_gamma.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'timesteps: {len(d[\"timesteps\"
+])}, run_id: {d[\"run_id\"]}, sample_rate_hz: {d[\"sample_rate_hz\"]}')"
+timesteps: 60, run_id: run_gamma, sample_rate_hz: 20.0
+root@87f7bb3648cf:/app/build# cat /app/data/smooth/run_delta.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'timesteps: {len(d[\"timesteps\"
+])}, run_id: {d[\"run_id\"]}, sample_rate_hz: {d[\"sample_rate_hz\"]}')"
+timesteps: 60, run_id: run_delta, sample_rate_hz: 10.0
+root@87f7bb3648cf:/app/build#

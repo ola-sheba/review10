@@ -1,0 +1,41 @@
+Current Terminal Screen:
+        }
+        return arr;
+    }
+    if (value.is_object()) {
+        nlohmann::json obj = nlohmann::json::object();
+        for (auto it = value.begin(); it != value.end(); ++it) {
+            obj[it.key()] = round_json6(it.value());
+        }
+        return obj;
+    }
+    return value;
+}
+
+std::string utc_now_iso() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm{};
+    gmtime_r(&t, &tm);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    return oss.str();
+}
+
+}  // namespace kalman_analyzer
+root@affc6b86fa32:/app/build# cat /app/include/kalman_analyzer/util.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+double round6(double v);
+nlohmann::json round_json6(const nlohmann::json &value);
+std::string utc_now_iso();
+
+}  // namespace kalman_analyzer
+root@affc6b86fa32:/app/build# ls /app/data/cache/
+manifest.json  run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@affc6b86fa32:/app/build#

@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>         run_obj["max_abs_z"] = std::round(r.max_abs_z * 1e6) / 1e6;
+>         run_obj["anomaly_count"] = static_cast<int>(r.anomaly_intervals.size());
+>
+>         json intervals_array = json::array();
+>         for (const auto &ai : r.anomaly_intervals) {
+>             json interval_obj;
+>             interval_obj["start_index"] = ai.start_index;
+>             interval_obj["end_index"] = ai.end_index;
+>             interval_obj["start_t"] = ai.start_t;
+>             interval_obj["end_t"] = ai.end_t;
+>             intervals_array.push_back(interval_obj);
+>         }
+>         run_obj["anomaly_intervals"] = intervals_array;
+>         runs_array.push_back(run_obj);
+>     }
+>     report["runs"] = runs_array;
+>
+>     json summary;
+>     summary["total_runs"] = total_runs;
+>     summary["runs_with_anomalies"] = runs_with_anomalies;
+>     summary["total_anomaly_points"] = total_anomaly_points;
+>     summary["worst_run_id"] = worst_run_id;
+>     report["summary"] = summary;
+>
+>     // Write output
+>     fs::create_directories(fs::path(out_path).parent_path());
+>     std::ofstream out_file(out_path);
+>     if (!out_file.is_open()) {
+>         std::cerr << "Cannot open output file: " << out_path << std::endl;
+>         return 1;
+>     }
+>     out_file << report.dump(2) << std::endl;
+>     out_file.close();
+>
+>     return 0;
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@cd023a838ea8:/app/build#

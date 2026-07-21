@@ -1,0 +1,35 @@
+{
+  "analysis": "Report now generates the JSON file and schema keys look correct. However, summary integer fields are coming out as floats (e.g., total_runs 4.0, runs_with_anomalies 2.0, total_anomaly_points 6.0) because round_json6 converts all integers to double. Spec requires these be integers. We need to adjust rounding so it only rounds floating numbers, leaving integers intact. That will also preserve start_index/end_index/anomaly_count/summary ints as integers. We'll modify util.cpp: in round_json6, only round if is_number_float; if is_number_integer, return as-is. Rebuild and regenerate report to confirm integer fields are integers.",
+  "plan": "1) Edit src/util.cpp round_json6 to not convert integers to double; only round float values. 2) Rebuild. 3) Rerun report and verify with python that summary fields and per-run anomaly_count are ints (type int) and indices are ints. 4) Quick inspect output head.",
+  "commands": [
+    {
+      "keystrokes": "nl -ba /app/src/util.cpp | sed -n '1,80p'\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "perl -i -pe 's/if \\(value\\.is_number_float\\(\\) \\|\\| value\\.is_number_integer\\(\\)\\) \\{/if (value.is_number_float()) {/' /app/src/util.cpp\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "nl -ba /app/src/util.cpp | sed -n '1,40p'\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cd /app/build && make -j2\n",
+      "duration": 10.0
+    },
+    {
+      "keystrokes": "/app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "python3 - <<'PY'\nimport json\np='/app/output/analysis_report.json'\nwith open(p) as f: j=json.load(f)\nprint('summary types:', {k:type(v).__name__ for k,v in j['summary'].items()})\nprint('anomaly_count types:', [type(r['anomaly_count']).__name__ for r in j['runs']])\n# check interval index types when present\nfor r in j['runs']:\n  if r['anomaly_intervals']:\n    iv=r['anomaly_intervals'][0]\n    print(r['run_id'], 'interval idx types', type(iv['start_index']).__name__, type(iv['end_index']).__name__)\nPY\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "head -n 60 /app/output/analysis_report.json\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

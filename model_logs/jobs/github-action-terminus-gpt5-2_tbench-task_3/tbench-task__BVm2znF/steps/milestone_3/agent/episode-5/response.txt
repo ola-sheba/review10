@@ -1,0 +1,23 @@
+{
+  "analysis": "util.cpp already provides round_json6 (recursively rounds floats to 6 decimals) and utc_now_iso() that matches required timestamp format. report.cpp is currently very small (likely stub). We need to open report.cpp and implement full Milestone 3 logic there, using util helpers, reading cache and smooth JSON, computing stats and anomalies, producing schema with sorting and summary. Then rebuild and run report.",
+  "plan": "1) View current src/report.cpp and include/kalman_analyzer/report.hpp to see current stub signature and includes. 2) Implement run_report in src/report.cpp: list cache files matching run_*.json (ignore manifest), load JSON, determine run_id, load smooth/run_id file, compute residuals, mean/std with divisor N, z scores, max_abs_z, find anomaly intervals per rules, generate per-run object and overall summary, sort runs by run_id, and write rounded JSON using round_json6 plus fixed 6 decimals (ensure numbers are rounded, not strings). 3) Rebuild via make in /app/build. 4) Run provided report command and pretty-print output for inspection.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,120p' include/kalman_analyzer/report.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat src/report.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,220p' src/util.cpp\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "sed -n '1,140p' include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

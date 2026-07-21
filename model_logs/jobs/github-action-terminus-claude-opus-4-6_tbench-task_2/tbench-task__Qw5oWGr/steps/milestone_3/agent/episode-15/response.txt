@@ -1,0 +1,18 @@
+{
+  "analysis": "The output looks great - all float values now have 6 decimal places. Let me validate the JSON is proper and that Milestones 1 and 2 still work.",
+  "plan": "Validate the JSON output and test that milestones 1 and 2 still work.",
+  "commands": [
+    {
+      "keystrokes": "python3 -c \"import json; f=open('/app/output/analysis_report.json'); d=json.load(f); print('Valid JSON'); print('Runs:', len(d['runs'])); print('Summary:', d['summary'])\"\n",
+      "duration": 0.5
+    },
+    {
+      "keystrokes": "/app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth; echo \"smooth exit: $?\"\n",
+      "duration": 2.0
+    },
+    {
+      "keystrokes": "cat /app/data/smooth/run_alpha.json | python3 -c \"import json,sys; d=json.load(sys.stdin); print('Smooth valid, timesteps:', len(d['timesteps']))\"\n",
+      "duration": 0.5
+    }
+  ]
+}

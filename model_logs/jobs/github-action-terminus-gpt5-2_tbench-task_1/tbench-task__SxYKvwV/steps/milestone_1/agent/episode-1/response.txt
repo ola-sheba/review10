@@ -1,0 +1,35 @@
+{
+  "analysis": "The project builds successfully, but `fetch` is currently a stub (`fetch not implemented`). The API reference is clear: list experiments then per-run meta and series. We need to implement `run_fetch(base_url, out_dir)` to: call endpoints, write one JSON per run plus manifest.json with a single shared fetched_at_utc timestamp, ensure run_ids sorted, and ensure the output directory contains only manifest.json and per-run files after success (directory hygiene). Next, inspect existing http/util helpers and CLI flag parsing/exit code expectations in main.cpp.",
+  "plan": "1) Read current implementations: fetch.cpp stub, http.cpp/http.hpp for GET + JSON parsing approach, util.cpp/util.hpp for filesystem/time helpers (or add what’s missing). 2) Inspect main.cpp to confirm exit codes for invalid usage vs operational errors; ensure fetch returns 2 for missing flags and 1 for runtime failures. 3) Implement fetch logic in src/fetch.cpp using existing HTTP client; add small helpers as needed (UTC timestamp, atomic write, directory cleanup). 4) Rebuild and run the fetch command to /app/data/cache, then validate manifest/run files and hygiene by listing directory and spot-checking JSON keys.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,220p' /app/src/main.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,240p' /app/include/kalman_analyzer/http.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,240p' /app/src/http.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,240p' /app/include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/util.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,200p' /app/include/kalman_analyzer/fetch.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,200p' /app/src/fetch.cpp\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

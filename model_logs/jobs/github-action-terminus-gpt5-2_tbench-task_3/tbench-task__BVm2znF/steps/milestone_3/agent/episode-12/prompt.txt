@@ -1,0 +1,20 @@
+Current terminal state:
+New Terminal Output:
+
+root@b836ad0a49f7:/app/build# rm -rf /app/output/smooth_test && mkdir -p /app/output/smooth_test
+root@b836ad0a49f7:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/output/smooth_test
+root@b836ad0a49f7:/app/build# ls -la /app/output/smooth_test | head
+total 48
+drwxr-xr-x 2 root root    93 May 26 11:44 .
+drwxrwxrwx 3 root root    53 May 26 11:44 ..
+-rw-r--r-- 1 root root 10207 May 26 11:44 run_alpha.json
+-rw-r--r-- 1 root root 10252 May 26 11:44 run_beta.json
+-rw-r--r-- 1 root root 10226 May 26 11:44 run_delta.json
+-rw-r--r-- 1 root root 10326 May 26 11:44 run_gamma.json
+root@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+; echo EXIT:$?
+EXIT:0
+root@b836ad0a49f7:/app/build#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

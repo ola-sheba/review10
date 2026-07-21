@@ -1,0 +1,23 @@
+{
+  "analysis": "smooth.cpp is currently a stub that returns 1. Cache dir exists with manifest.json plus run_alpha/beta/delta/gamma.json. Need to implement run_smooth(cache_dir,out_dir): iterate run_*.json only, parse meta via meta_from_json, read series.t and series.y, run forward KF and RTS smoother with constant-velocity model and given Q/R, then write /app/data/smooth/{run_id}.json with correct schema and all floats rounded to 6 decimals. Also need to ensure we use timestamps only as labels (dt from meta).",
+  "plan": "1) Inspect cache run JSON structure to know exact keys (meta, series) and lengths. 2) Inspect existing kalman.cpp/util helpers for json IO/rounding patterns used elsewhere. 3) Implement in smooth.cpp: filesystem glob run_*.json; for each file parse json; meta_from_json(j[\"meta\"]). Build matrices (2x2) and run KF storing filtered means/covariances and predicted priors for RTS. Then RTS backward pass computing smoothed means/covs. 4) Write output json with 6-decimal rounding for all float fields (including sample_rate_hz, t, y). 5) Build and run smooth command; list outputs and spot-check one file.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/kalman.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/util.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat /app/data/cache/run_alpha.json\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,200p' /app/include/kalman_analyzer/smooth.hpp\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

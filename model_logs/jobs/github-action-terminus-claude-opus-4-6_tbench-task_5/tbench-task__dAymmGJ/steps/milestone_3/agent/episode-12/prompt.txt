@@ -1,0 +1,15 @@
+New Terminal Output:
+5, 1.35)]
+root@df83404faf07:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+root@df83404faf07:/app/build# echo "smooth exit: $?"
+smooth exit: 0
+root@df83404faf07:/app/build# python3 -c "import json; d=json.load(open('/app/output/analysis_report.json')); print(d['generated_at_utc'])"
+2026-05-26T11:44:19Z
+root@df83404faf07:/app/build# python3 -c "import json; d=json.load(open('/app/output/analysis_report.json')); print(json.dumps(d['summary'], indent=2))"
+{
+  "runs_with_anomalies": 2,
+  "total_anomaly_points": 6,
+  "total_runs": 4,
+  "worst_run_id": "run_gamma"
+}
+root@df83404faf07:/app/build#

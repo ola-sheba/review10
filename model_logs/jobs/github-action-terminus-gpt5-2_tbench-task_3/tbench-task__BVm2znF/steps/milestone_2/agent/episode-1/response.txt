@@ -1,0 +1,27 @@
+{
+  "analysis": "smooth.cpp is a stub (prints not implemented, returns 1). meta_from_json exists in kalman.cpp and must be used. Need to implement full smoothing pipeline in smooth.cpp: read cache run_*.json files, parse meta and series, run forward Kalman filter and RTS smoother, then write /out-dir/{run_id}.json with required fields rounded to 6 decimals. Also ensure manifest.json is skipped and output dir created.",
+  "plan": "Inspect smooth.hpp/util helpers to follow project conventions for IO/rounding. Inspect fetch.cpp to see JSON cache format (meta/series layout). Then implement smooth.cpp using Eigen for matrix math if available (or manual 2x2). Use filesystem to iterate cache dir and filter filenames run_*.json. For each run: load JSON, Meta m = meta_from_json(j[\"meta\"]), read series.t and series.y arrays, size-check against m.n_timesteps. Build F, Q, H, R per spec. Forward pass: compute predict then update; store x_pred/P_pred and x_filt/P_filt each step. RTS pass backward: compute gain Ck = P_filt[k] * F^T * inv(P_pred[k+1]); x_s[k] = x_filt[k] + Ck*(x_s[k+1]-x_pred[k+1]); P_s[k] = P_filt[k] + Ck*(P_s[k+1]-P_pred[k+1])*Ck^T. Output timesteps with copied t,y and smoothed position/velocity/stds, all rounded to 6 decimals. Rebuild and run smooth command to confirm it exits 0 and writes files.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,200p' /app/include/kalman_analyzer/smooth.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/util.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/fetch.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat /app/CMakeLists.txt\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

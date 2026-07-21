@@ -1,0 +1,271 @@
+New Terminal Output:
+
+root@c9852f753c14:/app# sed -n '1,200p' /app/include/kalman_analyzer/smooth.hpp
+#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_smooth(const std::string &cache_dir, const std::string &out_dir);
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# sed -n '1,260p' /app/src/kalman.cpp
+#include "kalman_analyzer/kalman.hpp"
+
+namespace kalman_analyzer {
+
+Meta meta_from_json(const nlohmann::json &meta) {
+    Meta m;
+    m.run_id = meta.at("run_id").get<std::string>();
+    m.sample_rate_hz = meta.at("sample_rate_hz").get<double>();
+    m.dt = meta.at("dt").get<double>();
+    m.q_process = meta.at("q_process").get<double>();
+    m.r_measurement = meta.at("r_measurement").get<double>();
+    m.x0_position = meta.at("x0_position").get<double>();
+    m.x0_velocity = meta.at("x0_velocity").get<double>();
+    m.p0_position_variance = meta.at("p0_position_variance").get<double>();
+    m.p0_velocity_variance = meta.at("p0_velocity_variance").get<double>();
+    m.n_timesteps = meta.at("n_timesteps").get<int>();
+    return m;
+}
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# sed -n '1,220p' /app/include/kalman_analyzer/util.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+double round6(double v);
+nlohmann::json round_json6(const nlohmann::json &value);
+std::string utc_now_iso();
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# sed -n '1,260p' /app/src/util.cpp
+#include "kalman_analyzer/util.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+namespace kalman_analyzer {
+
+double round6(double v) {
+    return std::round(v * 1e6) / 1e6;
+}
+
+nlohmann::json round_json6(const nlohmann::json &value) {
+    if (value.is_number_float() || value.is_number_integer()) {
+        return round6(value.get<double>());
+    }
+    if (value.is_array()) {
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto &item : value) {
+            arr.push_back(round_json6(item));
+        }
+        return arr;
+    }
+    if (value.is_object()) {
+        nlohmann::json obj = nlohmann::json::object();
+        for (auto it = value.begin(); it != value.end(); ++it) {
+            obj[it.key()] = round_json6(it.value());
+        }
+        return obj;
+    }
+    return value;
+}
+
+std::string utc_now_iso() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm{};
+    gmtime_r(&t, &tm);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    return oss.str();
+}
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# apply_patch<<'PATCH'
+turn {
++        A.a00 * B.a00 + A.a01 * B.a10,
++        A.a00 * B.a01 + A.a01 * B.a11,
++        A.a10 * B.a00 + A.a11 * B.a10,
++        A.a10 * B.a01 + A.a11 * B.a11,
++    };
++}
++static inline Mat2 add(const Mat2 &A, const Mat2 &B) {
++    return {A.a00 + B.a00, A.a01 + B.a01, A.a10 + B.a10, A.a11 + B.a11};
++}
++static inline Mat2 sub(const Mat2 &A, const Mat2 &B) {
++    return {A.a00 - B.a00, A.a01 - B.a01, A.a10 - B.a10, A.a11 - B.a11};
++}
++static inline Mat2 transpose(const Mat2 &A) { return {A.a00, A.a10, A.a01, A.a11}; }
++
++static inline Mat2 inv2(const Mat2 &A) {
++    const double det = A.a00 * A.a11 - A.a01 * A.a10;
++    if (!std::isfinite(det) || std::abs(det) < 1e-18) {
++        throw std::runtime_error("singular 2x2 matrix");
++    }
++    const double inv_det = 1.0 / det;
++    return {A.a11 * inv_det, -A.a01 * inv_det, -A.a10 * inv_det, A.a00 * inv_det};
++}
++
++std::string read_text_file(const std::filesystem::path &path) {
++    std::ifstream in(path, std::ios::binary);
++    if (!in) throw std::runtime_> *** Begin Patch
+> *** Update File: /app/src/smooth.cpp
+> @@
+>  #include "kalman_analyzer/smooth.hpp"
+>
+> +#include "kalman_analyzer/kalman.hpp"
+> +
+> +#include <cmath>
+> +#include <filesystem>
+> +#include <fstream>
+>  #include <iostream>
+> +#include <stdexcept>
+> +#include <string>
+> +#include <vector>
+> +
+> +#include <nlohmann/json.hpp>
+>
+>  namespace kalman_analyzer {
+> +
+> +namespace {
+> +
+> +double round6(double x) {
+> +    // Stable decimal rounding for JSON output contract.
+> +    return std::nearbyint(x * 1e6) / 1e6;
+> +}
+> +
+> +struct Vec2 {
+> +    double a{};  // position
+> +    double b{};  // velocity
+> +};
+> +
+> +struct Mat2 {
+> +    double a00{}, a01{}, a10{}, a11{};
+> +};
+> +
+> +static inline Vec2 add(const Vec2 &x, const Vec2 &y) { return {x.a + y.a, x.b + y.b}; }
+> +static inline Vec2 sub(const Vec2 &x, const Vec2 &y) { return {x.a - y.a, x.b - y.b}; }
+> +static inline Vec2 mul(const Mat2 &A, const Vec2 &x) {
+> +    return {A.a00 * x.a + A.a01 * x.b, A.a10 * x.a + A.a11 * x.b};
+> +}
+> +static inline Mat2 mul(const Mat2 &A, const Mat2 &B) {
+> +    return {
+> +        A.a00 * B.a00 + A.a01 * B.a10,
+> +        A.a00 * B.a01 + A.a01 * B.a11,
+> +        A.a10 * B.a00 + A.a11 * B.a10,
+> +        A.a10 * B.a01 + A.a11 * B.a11,
+> +    };
+> +}
+> +static
+[... output limited to 10000 bytes; 70 interior bytes omitted ...]
+t>(n));
+> +            Vec2 x{meta.x0_position, meta.x0_velocity};
+> +            Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
+> +
+> +            for (int k = 0; k < n; ++k) {
+> +                // Predict
+> +                const Vec2 x_pred = mul(F, x);
+> +                const Mat2 P_pred = add(mul(mul(F, P), Ft), Q);
+> +
+> +                // Update with 1D position measurement y.
+> +                const double y = series["y"][k].get<double>();
+> +                const double z_pred = x_pred.a;  // H*x where H=[1,0]
+> +                const double innov = y - z_pred;
+> +                const double S = P_pred.a00 + R;  // HPH^T + R
+> +                if (!std::isfinite(S) || std::abs(S) < 1e-18) {
+> +                    throw std::runtime_error("invalid innovation covariance in " + run_id);
+> +                }
+> +                const double invS = 1.0 / S;
+> +                // K = P_pred*H^T * invS = [P00, P10]^T * invS
+> +                const double K0 = P_pred.a00 * invS;
+> +                const double K1 = P_pred.a10 * invS;
+> +
+> +                Vec2 x_filt{x_pred.a + K0 * innov, x_pred.b + K1 * innov};
+> +                // Joseph form (stable): P = (I-KH)P(I-KH)^T + K R K^T
+> +                // With H=[1,0], KH = [[K0,0],[K1,0]]
+> +                const Mat2 I{1.0, 0.0, 0.0, 1.0};
+> +                const Mat2 KH{K0, 0.0, K1, 0.0};
+> +                const Mat2 I_KH{sub(I, KH)};
+> +                Mat2 P_filt = add(mul(mul(I_KH, P_pred), transpose(I_KH)), Mat2{K0 * R * K0, K0 * R * K1, K1 * R * K0, K1 * R * K1});
+> +
+> +                steps[static_cast<size_t>(k)] = Step{x_pred, P_pred, x_filt, P_filt};
+> +                x = x_filt;
+> +                P = P_filt;
+> +            }
+> +
+> +            // Backward RTS smoother.
+> +            std::vector<Vec2> xs(static_cast<size_t>(n));
+> +            std::vector<Mat2> Ps(static_cast<size_t>(n));
+> +            xs[static_cast<size_t>(n - 1)] = steps[static_cast<size_t>(n - 1)].x_filt;
+> +            Ps[static_cast<size_t>(n - 1)] = steps[static_cast<size_t>(n - 1)].P_filt;
+> +
+> +            for (int k = n - 2; k >= 0; --k) {
+> +                const Step &sk = steps[static_cast<size_t>(k)];
+> +                const Step &sk1 = steps[static_cast<size_t>(k + 1)];
+> +                const Mat2 Ppred_inv = inv2(sk1.P_pred);
+> +                const Mat2 Ck = mul(mul(sk.P_filt, Ft), Ppred_inv);
+> +
+> +                const Vec2 x_diff = sub(xs[static_cast<size_t>(k + 1)], sk1.x_pred);
+> +                xs[static_cast<size_t>(k)] = add(sk.x_filt, mul(Ck, x_diff));
+> +
+> +                const Mat2 P_diff = sub(Ps[static_cast<size_t>(k + 1)], sk1.P_pred);
+> +                Ps[static_cast<size_t>(k)] = add(sk.P_filt, mul(mul(Ck, P_diff), transpose(Ck)));
+> +            }
+> +
+> +            // Write output.
+> +            nlohmann::json out = nlohmann::json::object();
+> +            out["run_id"] = run_id;
+> +            out["sample_rate_hz"] = round6(meta.sample_rate_hz);
+> +            out["timesteps"] = nlohmann::json::array();
+> +            out["timesteps"].get_ref<nlohmann::json::array_t &>().reserve(static_cast<size_t>(n));
+> +
+> +            for (int k = 0; k < n; ++k) {
+> +                const double t = series["t"][k].get<double>();
+> +                const double y = series["y"][k].get<double>();
+> +                const Vec2 &xk = xs[static_cast<size_t>(k)];
+> +                const Mat2 &Pk = Ps[static_cast<size_t>(k)];
+> +                const double pos_std = std::sqrt(std::max(0.0, Pk.a00));
+> +                const double vel_std = std::sqrt(std::max(0.0, Pk.a11));
+> +
+> +                nlohmann::json row = nlohmann::json::object();
+> +                row["t"] = round6(t);
+> +                row["y"] = round6(y);
+> +                row["position"] = round6(xk.a);
+> +                row["velocity"] = round6(xk.b);
+> +                row["position_std"] = round6(pos_std);
+> +                row["velocity_std"] = round6(vel_std);
+> +                out["timesteps"].push_back(row);
+> +            }
+> +
+> +            write_text_file(out_path / (run_id + std::string(".json")), out.dump(2) + "\n");
+> +        }
+> +
+> +        return 0;
+> +    } catch (const std::exception &e) {
+> +        std::cerr << "smooth failed: " << e.what() << "\n";
+> +        return 1;
+> +    }
+> +}
+>
+>  }  // namespace kalman_analyzer
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@c9852f753c14:/app# cmake --build /app/build -j 2
+[100%] Built target kalman_analyzer
+root@c9852f753c14:/app# rm -rf /app/data/smooth && /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+smooth not implemented
+root@c9852f753c14:/app# ls -la /app/data/smooth
+ls: cannot access '/app/data/smooth': No such file or directory
+root@c9852f753c14:/app# head -n 40 /app/data/smooth/run_alpha.json
+head: cannot open '/app/data/smooth/run_alpha.json' for reading: No such file or directory
+root@c9852f753c14:/app#

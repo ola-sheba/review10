@@ -1,0 +1,106 @@
+New Terminal Output:
+
+root@b836ad0a49f7:/app# sed -n '1,220p' src/kalman.cpp
+#include "kalman_analyzer/kalman.hpp"
+
+namespace kalman_analyzer {
+
+Meta meta_from_json(const nlohmann::json &meta) {
+    Meta m;
+    m.run_id = meta.at("run_id").get<std::string>();
+    m.sample_rate_hz = meta.at("sample_rate_hz").get<double>();
+    m.dt = meta.at("dt").get<double>();
+    m.q_process = meta.at("q_process").get<double>();
+    m.r_measurement = meta.at("r_measurement").get<double>();
+    m.x0_position = meta.at("x0_position").get<double>();
+    m.x0_velocity = meta.at("x0_velocity").get<double>();
+    m.p0_position_variance = meta.at("p0_position_variance").get<double>();
+    m.p0_velocity_variance = meta.at("p0_velocity_variance").get<double>();
+    m.n_timesteps = meta.at("n_timesteps").get<int>();
+    return m;
+}
+
+}  // namespace kalman_analyzer
+root@b836ad0a49f7:/app# sed -n '220,520p' src/kalman.cpp
+root@b836ad0a49f7:/app# ls -la /app/data
+total 4
+drwxrwxrwx  6 root root  94 May 26 11:41 .
+drwxrwxrwx 13 root root 184 May 26 11:37 ..
+-rwxrwxrwx  1 root root 103 May 26 11:36 README.md
+drwxr-xr-x  2 root root 114 May 26 11:41 cache
+drwxr-xr-x  2 root root   6 May 26 11:41 cache_fetch_test
+drwxr-xr-x  2 root root 114 May 26 11:39 ref_cache_m1
+drwxr-xr-x  2 root root  93 May 26 11:41 smooth
+root@b836ad0a49f7:/app# find /app/data -maxdepth 2 -type f | sed 's#/app/data/##' | sort | head -n 200
+README.md
+cache/manifest.json
+cache/run_alpha.json
+cache/run_beta.json
+cache/run_delta.json
+cache/run_gamma.json
+ref_cache_m1/manifest.json
+ref_cache_m1/run_alpha.json
+ref_cache_m1/run_beta.json
+ref_cache_m1/run_delta.json
+ref_cache_m1/run_gamma.json
+smooth/run_alpha.json
+smooth/run_beta.json
+smooth/run_delta.json
+smooth/run_gamma.json
+root@b836ad0a49f7:/app# ls -la /app/data/cache | head
+total 20
+drwxr-xr-x 2 root root  114 May 26 11:41 .
+drwxrwxrwx 6 root root   94 May 26 11:41 ..
+-rw-r--r-- 1 root root  188 May 26 11:41 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:41 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:41 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:41 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:41 run_gamma.json
+root@b836ad0a49f7:/app# ls -la /app/data/smooth | head
+total 48
+drwxr-xr-x 2 root root    93 May 26 11:41 .
+drwxrwxrwx 6 root root    94 May 26 11:41 ..
+-rw-r--r-- 1 root root 10207 May 26 11:41 run_alpha.json
+-rw-r--r-- 1 root root 10252 May 26 11:41 run_beta.json
+-rw-r--r-- 1 root root 10226 May 26 11:41 run_delta.json
+-rw-r--r-- 1 root root 10326 May 26 11:41 run_gamma.json
+root@b836ad0a49f7:/app# python3 - <<'PY'
+> import json,glob
+> for p in sorted(glob.glob('/app/data/cache/run_*.json'))[:2]:
+>   print('---',p)
+>   with open(p) as f: j=json.load(f)
+>   print(j.keys())
+>   print('series keys', j.get('series',{}).keys())
+>   print('len t', len(j.get('series',{}).get('t',[])), 'len y', len(j.get('series',{}).get('y',[])))
+> PY
+--- /app/data/cache/run_alpha.json
+dict_keys(['fetched_at_utc', 'meta', 'run_id', 'series'])
+series keys dict_keys(['t', 'y'])
+len t 60 len y 60
+--- /app/data/cache/run_beta.json
+dict_keys(['fetched_at_utc', 'meta', 'run_id', 'series'])
+series keys dict_keys(['t', 'y'])
+len t 60 len y 60
+root@b836ad0a49f7:/app# python3 - <<'PY'
+> import json,glob
+> for p in sorted(glob.glob('/app/data/smooth/run_*.json'))[:2]:
+>   print('---',p)
+>   with open(p) as f: j=json.load(f)
+>   print(j.keys())
+>   ts=j.get('timesteps',[])
+>   print('timesteps', len(ts))
+>   if ts:
+>     print('timestep keys', ts[0].keys())
+>     print('position example', ts[0].get('position'))
+> PY
+--- /app/data/smooth/run_alpha.json
+dict_keys(['run_id', 'sample_rate_hz', 'timesteps'])
+timesteps 60
+timestep keys dict_keys(['position', 'position_std', 't', 'velocity', 'velocity_std', 'y'])
+position example -0.117853
+--- /app/data/smooth/run_beta.json
+dict_keys(['run_id', 'sample_rate_hz', 'timesteps'])
+timesteps 60
+timestep keys dict_keys(['position', 'position_std', 't', 'velocity', 'velocity_std', 'y'])
+position example 2.008646
+root@b836ad0a49f7:/app#

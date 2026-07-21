@@ -1,0 +1,177 @@
+New Terminal Output:
+
+root@b2f19744462c:/app# apply_patch<<'PATCH'
+> *** Begin Patch
+> *** Update File: /app/src/fetch.cpp
+> @@
+>  #include "kalman_analyzer/fetch.hpp"
+>
+> +#include "kalman_analyzer/http.hpp"
+> +#include "kalman_analyzer/util.hpp"
+> +
+> +#include <algorithm>
+> +#include <filesystem>
+> +#include <fstream>
+>  #include <iostream>
+> +#include <stdexcept>
+> +#include <string>
+> +#include <vector>
+> +
+> +#include <nlohmann/json.hpp>
+> +
+> +namespace fs = std::filesystem;
+>
+>  namespace kalman_analyzer {
+> +
+> +namespace {
+> +
+> +std::string join_url(const std::string &base, const std::string &path) {
+> +    if (base.empty()) return path;
+> +    if (!path.empty() && path.front() == '/') {
+> +        if (!base.empty() && base.back() == '/') {
+> +            return base.substr(0, base.size() - 1) + path;
+> +        }
+> +        return base + path;
+> +    }
+> +    if (!base.empty() && base.back() == '/') {
+> +        return base + path;
+> +    }
+> +    return base + "/" + path;
+> +}
+> +
+> +void ensure_clean_dir(const fs::path &dir) {
+> +    std::error_code ec;
+> +    if (fs::exists(dir, ec)) {
+> +        for (const auto &entry : fs::directory_iterator(dir, ec)) {
+> +            fs::remove_all(entry.path(), ec);
+> +            if (ec) {
+> +                throw std::runtime_error("failed to clear out-dir");
+> +            }
+> +        }
+> +    } else {
+> +        if (!fs::create_directories(dir, ec) || ec) {
+> +            throw std::runtime_error("failed to create out-dir");
+> +        }
+> +    }
+> +}
+> +
+> +void write_text_file_atomic(const fs::path &path, const std::string &content) {
+> +    const fs::path tmp = path.string() + ".tmp";
+> +    {
+> +        std::ofstream ofs(tmp, std::ios::binary);
+> +        if (!ofs) {
+> +            throw std::runtime_error("failed to open tmp file for write");
+> +        }
+> +        ofs.write(content.data(), static_cast<std::streamsize>(content.size()));
+> +        if (!ofs) {
+> +            throw std::runtime_error("failed to write tmp file");
+> +        }
+> +    }
+> +    std::error_code ec;
+> +    fs::rename(tmp, path, ec);
+> +    if (ec) {
+> +        // Cross-device rename fallback.
+> +        fs::copy_file(tmp, path, fs::copy_options::overwrite_existing, ec);
+> +        fs::remove(tmp, ec);
+> +        if (ec) {
+> +            throw std::runtime_error("failed to finalize output file");
+> +        }
+> +    }
+> +}
+> +
+> +}  // namespace
+>
+> -int run_fetch(const std::string &, const std::string &) {
+> -    std::cerr << "fetch not implemented\n";
+> -    return 1;
+> +int run_fetch(const std::string &base_url, const std::string &out_dir) {
+> +    try {
+> +        const fs::path out_path(out_dir);
+> +        ensure_clean_dir(out_path);
+> +
+> +        const std::string fetched_at = utc_now_iso();
+> +
+> +        const auto list_body = http_get(join_url(base_url, "/api/v1/experiments"));
+> +        const auto list_json = nlohmann::json::parse(list_body);
+> +
+> +        const std::string api_version = list_json.at("api_version").get<std::string>();
+> +        const int seed = list_json.at("seed").get<int>();
+> +        const auto &runs = list_json.at("runs");
+> +
+> +        std::vector<std::string> run_ids;
+> +        run_ids.reserve(runs.size());
+> +        for (const auto &run : runs) {
+> +            run_ids.push_back(run.at("run_id").get<std::string>());
+> +        }
+> +        std::sort(run_ids.begin(), run_ids.end());
+> +
+> +        for (const auto &run_id : run_ids) {
+> +            const auto meta_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/meta"));
+> +            const auto series_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/series"));
+> +
+> +            const auto meta_json = nlohmann::json::parse(meta_body);
+> +            const auto series_json = nlohmann::json::parse(series_body);
+> +
+> +            nlohmann::json cache = nlohmann::json::object();
+> +            cache["run_id"] = run_id;
+> +            cache["meta"] = meta_json;
+> +            cache["series"] = series_json;
+> +            cache["fetched_at_utc"] = fetched_at;
+> +
+> +            write_text_file_atomic(out_path / (run_id + ".json"), cache.dump(2) + "\n");
+> +        }
+> +
+> +        nlohmann::json manifest = nlohmann::json::object();
+> +        manifest["fetched_at_utc"] = fetched_at;
+> +        manifest["api_version"] = api_version;
+> +        manifest["seed"] = seed;
+> +        manifest["run_count"] = static_cast<int>(run_ids.size());
+> +        manifest["run_ids"] = run_ids;
+> +        write_text_file_atomic(out_path / "manifest.json", manifest.dump(2) + "\n");
+> +
+> +        // Hygiene check: after successful fetch, only expected files remain.
+> +        {
+> +            std::error_code ec;
+> +            for (const auto &entry : fs::directory_iterator(out_path, ec)) {
+> +                if (ec) break;
+> +                const auto name = entry.path().filename().string();
+> +                if (name == "manifest.json") continue;
+> +                bool ok = false;
+> +                for (const auto &id : run_ids) {
+> +                    if (name == id + ".json") {
+> +                        ok = true;
+> +                        break;
+> +                    }
+> +                }
+> +                if (!ok) {
+> +                    fs::remove_all(entry.path(), ec);
+> +                }
+> +            }
+> +        }
+> +
+> +        return 0;
+> +    } catch (const std::exception &e) {
+> +        std::cerr << "fetch failed: " << e.what() << "\n";
+> +        return 1;
+> +    }
+>  }
+>
+>  }  // namespace kalman_analyzer
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@b2f19744462c:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@b2f19744462c:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+[100%] Built target kalman_analyzer
+root@b2f19744462c:/app# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache
+fetch not implemented
+root@b2f19744462c:/app# ls -la /app/data/cache
+total 0
+drwxrwxrwx 2 root root  6 May 26 11:37 .
+drwxrwxrwx 4 root root 50 May 26 11:37 ..
+root@b2f19744462c:/app# sed -n '1,200p' /app/data/cache/manifest.json
+sed: can't read /app/data/cache/manifest.json: No such file or directory
+root@b2f19744462c:/app#

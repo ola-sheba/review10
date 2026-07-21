@@ -1,0 +1,29 @@
+Looking in links: /opt/verifier-wheels
+Processing /opt/verifier-wheels/pytest-8.4.1-py3-none-any.whl
+Processing /opt/verifier-wheels/pytest_json_ctrf-0.3.5-py3-none-any.whl
+Processing /opt/verifier-wheels/iniconfig-2.3.0-py3-none-any.whl (from pytest==8.4.1)
+Processing /opt/verifier-wheels/packaging-26.2-py3-none-any.whl (from pytest==8.4.1)
+Processing /opt/verifier-wheels/pluggy-1.6.0-py3-none-any.whl (from pytest==8.4.1)
+Processing /opt/verifier-wheels/pygments-2.20.0-py3-none-any.whl (from pytest==8.4.1)
+Installing collected packages: pygments, pluggy, packaging, iniconfig, pytest, pytest-json-ctrf
+
+Successfully installed iniconfig-2.3.0 packaging-26.2 pluggy-1.6.0 pygments-2.20.0 pytest-8.4.1 pytest-json-ctrf-0.3.5
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+============================= test session starts ==============================
+platform linux -- Python 3.13.13, pytest-8.4.1, pluggy-1.6.0
+cachedir: /tmp/pytest_cache
+rootdir: /tests
+plugins: json-ctrf-0.3.5
+collected 6 items
+
+../tests/test_m1.py ......                                               [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED ../tests/test_m1.py::test_m1_fetch_exits_zero_and_writes_all_runs
+PASSED ../tests/test_m1.py::test_m1_manifest_matches_api
+PASSED ../tests/test_m1.py::test_m1_cache_matches_api_payloads
+PASSED ../tests/test_m1.py::test_m1_cache_directory_hygiene
+PASSED ../tests/test_m1.py::test_m1_refetch_reproduces_series
+PASSED ../tests/test_m1.py::test_m1_reference_fetch_parity
+============================== 6 passed in 0.18s ===============================

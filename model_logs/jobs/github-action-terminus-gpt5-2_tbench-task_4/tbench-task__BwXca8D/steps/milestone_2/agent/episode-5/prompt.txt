@@ -1,0 +1,134 @@
+New Terminal Output:
+
+root@b2f19744462c:/app# nl -ba /app/src/smooth.cpp | sed -n '1,120p'
+     1  #include "kalman_analyzer/smooth.hpp"
+     2
+     3  #include "kalman_analyzer/kalman.hpp"
+     4  #include "kalman_analyzer/util.hpp"
+     5
+     6  #include <cmath>
+     7  #include <filesystem>
+     8  #include <fstream>
+     9  #include <iostream>
+    10  #include <stdexcept>
+    11  #include <vector>
+    12
+    13  #include <nlohmann/json.hpp>
+    14
+    15  namespace kalman_analyzer {
+    16
+    17  namespace {
+    18
+    19  struct Vec2 {
+    20      double v0{};
+    21      double v1{};
+    22  };
+    23
+    24  struct Mat2 {
+    25      // Row-major: [ a b ; c d ]
+    26      double a{};
+    27      double b{};
+    28      double c{};
+    29      double d{};
+    30  };
+    31
+    32  static inline Vec2 add(const Vec2 &x, const Vec2 &y) { return {x.v0 + y.v0, x.v1 + y.v1}; }
+    33  static inline Vec2 sub(const Vec2 &x, const Vec2 &y) { return {x.v0 - y.v0, x.v1 - y.v1}; }
+    34
+    35  static inline Mat2 add(const Mat2 &A, const Mat2 &B) {
+    36      return {A.a + B.a, A.b + B.b, A.c + B.c, A.d + B.d};
+    37  }
+    38  static inline Mat2 sub(const Mat2 &A, const Mat2 &B) {
+    39      return {A.a - B.a, A.b - B.b, A.c - B.c, A.d - B.d};
+    40  }
+    41
+    42  static inline Vec2 mul(const Mat2 &A, const Vec2 &x) {
+    43      return {A.a * x.v0 + A.b * x.v1, A.c * x.v0 + A.d * x.v1};
+    44  }
+    45  static inline Mat2 mul(const Mat2 &A, const Mat2 &B) {
+    46      return {
+    47          A.a * B.a + A.b * B.c,
+    48          A.a * B.b + A.b * B.d,
+    49          A.c * B.a + A.d * B.c,
+    50          A.c * B.b + A.d * B.d,
+    51      };
+    52  }
+    53  static inline Mat2 transpose(const Mat2 &A) { return {A.a, A.c, A.b, A.d}; }
+    54
+    55  static inline Mat2 inv(const Mat2 &A) {
+    56      const double det = A.a * A.d - A.b * A.c;
+    57      return {A.d / det, -A.b / det, -A.c / det, A.a / det};
+    58  }
+    59
+    60  static inline Mat2 mul_scalar(const Mat2 &A, double s) { return {A.a * s, A.b * s, A.c * s, A.d * s}; }
+    61
+    62  static nlohmann::json read_json_file(const std::filesystem::path &p) {
+    63      std::ifstream in(p);
+    64      if (!in) {
+    65          throw std::runtime_error("failed to open: " + p.string());
+    66      }
+    67      nlohmann::json j;
+    68      in >> j;
+    69      return j;
+    70  }
+    71
+    72  static void write_json_file(const std::filesystem::path &p, const nlohmann::json &j) {
+    73      std::ofstream out(p);
+    74      if (!out) {
+    75          throw std::runtime_error("failed to write: " + p.string());
+    76      }
+    77      out << j.dump(2) << "\n";
+    78  }
+    79
+    80  }  // namespace
+    81
+    82  int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+    83      namespace fs = std::filesystem;
+    84
+    85      fs::create_directories(out_dir);
+    86
+    87      int failures = 0;
+    88
+    89      for (const auto &ent : fs::directory_iterator(cache_dir)) {
+    90          if (!ent.is_regular_file()) {
+    91              continue;
+    92          }
+    93          const auto name = ent.path().filename().string();
+    94          if (!(name.rfind("run_", 0) == 0 && ent.path().extension() == ".json")) {
+    95              continue;  // skip manifest.json and anything else
+    96          }
+    97
+    98          try {
+    99              const auto j = read_json_file(ent.path());
+   100              const Meta meta = meta_from_json(j.at("meta"));
+   101
+   102              const auto &series = j.at("series");
+   103              const auto &jt = series.at("t");
+   104              const auto &jy = series.at("y");
+   105              const int n = meta.n_timesteps;
+   106              if (!jt.is_array() || !jy.is_array() || static_cast<int>(jt.size()) != n ||
+   107                  static_cast<int>(jy.size()) != n) {
+   108                  throw std::runtime_error("series length mismatch for " + meta.run_id);
+   109              }
+   110
+   111              // Model
+   112              const double dt = meta.dt;
+   113              const Mat2 F{1.0, dt, 0.0, 1.0};
+   114              const Mat2 Ft = transpose(F);
+   115
+   116              const double q = meta.q_process;
+   117              const double dt2 = dt * dt;
+   118              const double dt3 = dt2 * dt;
+   119              const double dt4 = dt2 * dt2;
+   120              const Mat2 Q = mul_scalar(Mat2{dt4 / 4.0, dt3 / 2.0, dt3 / 2.0, dt2}, q);
+root@b2f19744462c:/app# python3 - <<'PY'
+> import json
+> j=json.load(open('/app/data/smooth/run_alpha.json'))
+> # print first timestep to verify rounding/fields
+> print(list(j.keys()))
+> print(j['timesteps'][0])
+> PY
+['run_id', 'sample_rate_hz', 'timesteps']
+{'position': -0.117853, 'position_std': 0.158384, 't': 0.0, 'velocity': 0.26764, 'velocity_std': 0.076107, 'y': -0.085245}
+root@b2f19744462c:/app# grep -R "base-url" -n /app/src/fetch.cpp /app/README* 2>/dev/null || true
+root@b2f19744462c:/app#

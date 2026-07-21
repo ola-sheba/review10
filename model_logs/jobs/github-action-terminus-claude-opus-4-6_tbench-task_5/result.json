@@ -1,0 +1,30 @@
+{
+    "id": "c30144a3-6b51-4c42-9246-c823b58ee3f0",
+    "started_at": "2026-05-26T11:36:43.244860",
+    "finished_at": "2026-05-26T11:48:30.969042",
+    "n_total_trials": 1,
+    "stats": {
+        "n_trials": 1,
+        "n_errors": 0,
+        "evals": {
+            "terminus-2__@anthropic/claude-opus-4-6__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.6666666666666666
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.6666666666666666": [
+                            "tbench-task__dAymmGJ"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        }
+    }
+}

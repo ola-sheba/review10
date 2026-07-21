@@ -1,0 +1,41 @@
+Current Terminal Screen:
+> with open(p) as f: j=json.load(f)
+> print('generated_at_utc', j['generated_at_utc'])
+> print('runs', [r['run_id'] for r in j['runs']])
+> print('summary', j['summary'])
+> for r in j['runs']:
+>   print(r['run_id'], 'mean', r['residual_mean'], 'std', r['residual_std'], 'max_abs_z', r['max_abs_z'], 'anomaly_count', r['anomaly_count'])
+> PY
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/app/output/analysis_report.json'
+root@b836ad0a49f7:/app/build# head -n 120 /app/output/analysis_report.json
+head: cannot open '/app/output/analysis_report.json' for reading: No such file or directory
+root@b836ad0a49f7:/app/build# grep -n "smooth_path" -n /app/src/report.cpp
+67:            const auto smooth_path =
+69:            const auto smooth = load_json_file(smooth_path);
+root@b836ad0a49f7:/app/build# perl -0777 -i -pe 's/\("run_" \+ run_id \+ "\\.json"\)/\(run_id \+ "\\.json"\)/g' /app/src/report.cpp
+root@b836ad0a49f7:/app/build# grep -n "smooth_path" -n /app/src/report.cpp
+67:            const auto smooth_path =
+69:            const auto smooth = load_json_file(smooth_path);
+root@b836ad0a49f7:/app/build# cd /app/build && make -j2
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+report failed: failed to open: /app/data/smooth/run_run_alpha.json
+root@b836ad0a49f7:/app/build# python3 - <<'PY'
+> import json,re
+> p='/app/output/analysis_report.json'
+> with open(p) as f: j=json.load(f)
+> assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", j['generated_at_utc'])
+> print('timestamp ok:', j['generated_at_utc'])
+> print('runs:', [r['run_id'] for r in j['runs']])
+> print('summary:', j['summary'])
+> PY
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/app/output/analysis_report.json'
+root@b836ad0a49f7:/app/build# head -n 120 /app/output/analysis_report.json
+head: cannot open '/app/output/analysis_report.json' for reading: No such file or directory
+root@b836ad0a49f7:/app/build#

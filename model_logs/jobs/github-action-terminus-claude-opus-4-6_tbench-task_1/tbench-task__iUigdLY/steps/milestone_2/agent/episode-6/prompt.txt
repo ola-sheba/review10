@@ -1,0 +1,82 @@
+New Terminal Output:
+
+root@63ebf5789227:/app/build# python3 << 'PYEOF'
+> import json
+> import numpy as np
+>
+> with open('/app/data/cache/run_alpha.json') as f:
+>     cache = json.load(f)
+>
+> meta = cache['meta']
+> y_vals = cache['series']['y']
+> t_vals = cache['series']['t']
+>
+> dt = meta['dt']
+> q = meta['q_process']
+> r = meta['r_measurement']
+> N = meta['n_timesteps']
+>
+> F = np.array([[1, dt],[0, 1]])
+> H = np.array([[1, 0]])
+> dt2=dt**2; dt3=dt**3; dt4=dt**4
+> Q = q * np.array([[dt4/4, dt3/2],[dt3/2, dt2]])
+> R = np.array([[r]])
+>
+> x = np.array([[meta['x0_position']],[meta['x0_velocity']]])
+> P = np.diag([meta['p0_position_variance'], meta['p0_velocity_variance']])
+>
+> x_filt = []
+> P_filt = []
+>
+> for i in range(N):
+>     # Predict
+>     x_pred = F @ x
+>     P_pred = F @ P @ F.T + Q
+>     # Update
+>     S = H @ P_pred @ H.T + R
+>     K = P_pred @ H.T @ np.linalg.inv(S)
+>     innov = y_vals[i] - (H @ x_pred)[0,0]
+>     x = x_pred + K * innov
+>     P = (np.eye(2) - K @ H) @ P_pred
+>     x_filt.append(x.copy())
+>     P_filt.append(P.copy())
+>
+> # RTS
+> x_smooth = [None]*N
+> P_smooth = [None]*N
+> x_smooth[N-1] = x_filt[N-1]
+> P_smooth[N-1] = P_filt[N-1]
+>
+> for k in range(N-2, -1, -1):
+>     P_pred = F @ P_filt[k] @ F.T + Q
+>     C = P_filt[k] @ F.T @ np.linalg.inv(P_pred)
+>     x_pred = F @ x_filt[k]
+>     x_smooth[k] = x_filt[k] + C @ (x_smooth[k+1] - x_pred)
+>     P_smooth[k] = P_filt[k] + C @ (P_smooth[k+1] - P_pred) @ C.T
+>
+> # Compare with C++ output
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     cpp_out = json.load(f)
+>
+> max_err = 0
+> for i in range(N):
+>     ts = cpp_out['timesteps'][i]
+>     pos = x_smooth[i][0,0]
+>     vel = x_smooth[i][1,0]
+>     pos_std = np.sqrt(P_smooth[i][0,0])
+>     vel_std = np.sqrt(P_smooth[i][1,1])
+>
+>     err_pos = abs(ts['position'] - round(pos, 6))
+>     err_vel = abs(ts['velocity'] - round(vel, 6))
+>     err_ps = abs(ts['position_std'] - round(pos_std, 6))
+>     err_vs = abs(ts['velocity_std'] - round(vel_std, 6))
+>     max_err = max(max_err, err_pos, err_vel, err_ps, err_vs)
+>
+> print(f'Max error: {max_err}')
+> print(f'First: pos={round(x_smooth[0][0,0],6)}, vel={round(x_smooth[0][1,0],6)}, pos_std={round(np.sqrt(P_smooth[0][0,0]),6)}, vel_std={round(np.sqrt(P_smooth
+[0][1,1]),6)}')
+> PYEOF
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+ModuleNotFoundError: No module named 'numpy'
+root@63ebf5789227:/app/build#

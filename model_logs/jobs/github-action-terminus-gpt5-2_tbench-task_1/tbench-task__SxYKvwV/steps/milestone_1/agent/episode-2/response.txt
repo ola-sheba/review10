@@ -1,0 +1,39 @@
+{
+  "analysis": "HTTP GET is implemented via libcurl and throws on non-2xx. util provides utc_now_iso() and rounding helpers (round_json6) but the fetch milestone requires preserving numeric values from API exactly (no rounding needed for copied values). fetch.cpp is currently a stub returning 1. main.cpp already handles invalid usage exit code 2, so run_fetch should return 0 on success and 1 on operational failures. We need filesystem operations (create/clean output dir, write files) likely not yet implemented elsewhere; we can implement directly in fetch.cpp using <filesystem> and nlohmann::json.",
+  "plan": "1) Implement run_fetch in /app/src/fetch.cpp:\n- Build URLs: base_url + /api/v1/experiments, then per run_id meta and series.\n- Parse JSON using nlohmann::json.\n- Compute a single fetched_at_utc timestamp once.\n- Ensure out_dir exists; for hygiene write to a temporary directory (out_dir + \".tmp_fetch\") then replace out_dir contents atomically: delete existing out_dir, rename temp -> out_dir.\n- For each run: write {run_id, meta, series, fetched_at_utc} to temp/{run_id}.json.\n- Build manifest.json with fetched_at_utc, api_version, seed, run_count, sorted run_ids.\n- After all writes succeed, rename temp dir into place.\n- On any exception, print a concise error to stderr and return 1.\n2) Rebuild target.\n3) Run kalman_analyzer fetch against local API into /app/data/cache and inspect directory listing + manifest content.",
+  "commands": [
+    {
+      "keystrokes": "apply_patch<<'PATCH'\n*** Begin Patch\n*** Update File: /app/src/fetch.cpp\n@@\n #include \"kalman_analyzer/fetch.hpp\"\n+#include \"kalman_analyzer/http.hpp\"\n+#include \"kalman_analyzer/util.hpp\"\n \n+#include <algorithm>\n+#include <filesystem>\n #include <iostream>\n+#include <stdexcept>\n+#include <string>\n+#include <vector>\n+\n+#include <nlohmann/json.hpp>\n \n namespace kalman_analyzer {\n+\n+namespace {\n+\n+std::string join_url(const std::string &base, const std::string &path) {\n+    if (base.empty()) return path;\n+    if (!path.empty() && path[0] == '/') {\n+        if (!base.empty() && base.back() == '/') return base.substr(0, base.size() - 1) + path;\n+        return base + path;\n+    }\n+    if (!base.empty() && base.back() == '/') return base + path;\n+    return base + \"/\" + path;\n+}\n+\n+void write_text_file(const std::filesystem::path &path, const std::string &body) {\n+    std::ofstream out(path, std::ios::binary);\n+    if (!out) {\n+        throw std::runtime_error(\"failed to open file for write: \" + path.string());\n+    }\n+    out.write(body.data(), static_cast<std::streamsize>(body.size()));\n+    if (!out) {\n+        throw std::runtime_error(\"failed to write file: \" + path.string());\n+    }\n+}\n+\n+nlohmann::json http_get_json(const std::string &url) {\n+    const std::string body = http_get(url);\n+    return nlohmann::json::parse(body);\n+}\n+\n+}  // namespace\n \n-int run_fetch(const std::string &, const std::string &) {\n-    std::cerr << \"fetch not implemented\\n\";\n-    return 1;\n+int run_fetch(const std::string &base_url, const std::string &out_dir) {\n+    try {\n+        namespace fs = std::filesystem;\n+\n+        const std::string fetched_at = utc_now_iso();\n+        const fs::path out_path(out_dir);\n+        const fs::path tmp_path = out_path.string() + \".tmp_fetch\";\n+\n+        // Start from a clean temp directory.\n+        std::error_code ec;\n+        fs::remove_all(tmp_path, ec);\n+        ec.clear();\n+        fs::create_directories(tmp_path, ec);\n+        if (ec) {\n+            throw std::runtime_error(\"failed to create temp out dir: \" + tmp_path.string());\n+        }\n+\n+        // 1) enumerate runs\n+        const auto experiments_url = join_url(base_url, \"/api/v1/experiments\");\n+        const nlohmann::json experiments = http_get_json(experiments_url);\n+        if (!experiments.is_object() || !experiments.contains(\"runs\") || !experiments[\"runs\"].is_array()) {\n+            throw std::runtime_error(\"unexpected experiments response\");\n+        }\n+\n+        const std::string api_version = experiments.value(\"api_version\", \"\");\n+        if (!experiments.contains(\"seed\")) {\n+            throw std::runtime_error(\"experiments response missing seed\");\n+        }\n+        const int seed = experiments[\"seed\"].get<int>();\n+\n+        std::vector<std::string> run_ids;\n+        for (const auto &run : experiments[\"runs\"]) {\n+            if (!run.is_object() || !run.contains(\"run_id\")) {\n+                throw std::runtime_error(\"experiments.runs entry missing run_id\");\n+            }\n+            run_ids.push_back(run[\"run_id\"].get<std::string>());\n+        }\n+        std::sort(run_ids.begin(), run_ids.end());\n+\n+        // 2) fetch per-run meta and series; write cache files\n+        for (const auto &run_id : run_ids) {\n+            const auto meta_url = join_url(base_url, \"/api/v1/experiments/\" + run_id + \"/meta\");\n+            const auto series_url = join_url(base_url, \"/api/v1/experiments/\" + run_id + \"/series\");\n+\n+            const nlohmann::json meta = http_get_json(meta_url);\n+            const nlohmann::json series = http_get_json(series_url);\n+\n+            nlohmann::json cache = nlohmann::json::object();\n+            cache[\"run_id\"] = run_id;\n+            cache[\"meta\"] = meta;\n+            cache[\"series\"] = series;\n+            cache[\"fetched_at_utc\"] = fetched_at;\n+\n+            const fs::path cache_file = tmp_path / (run_id + \".json\");\n+            write_text_file(cache_file, cache.dump(2) + \"\\n\");\n+        }\n+\n+        // 3) write manifest after per-run files\n+        nlohmann::json manifest = nlohmann::json::object();\n+        manifest[\"fetched_at_utc\"] = fetched_at;\n+        manifest[\"api_version\"] = api_version;\n+        manifest[\"seed\"] = seed;\n+        manifest[\"run_count\"] = static_cast<int>(run_ids.size());\n+        manifest[\"run_ids\"] = run_ids;\n+        write_text_file(tmp_path / \"manifest.json\", manifest.dump(2) + \"\\n\");\n+\n+        // 4) replace output directory contents (hygiene)\n+        fs::remove_all(out_path, ec);\n+        ec.clear();\n+        fs::create_directories(out_path.parent_path().empty() ? fs::path(\".\") : out_path.parent_path(), ec);\n+        ec.clear();\n+        fs::rename(tmp_path, out_path, ec);\n+        if (ec) {\n+            throw std::runtime_error(\"failed to move temp dir into place: \" + ec.message());\n+        }\n+        return 0;\n+    } catch (const std::exception &e) {\n+        std::cerr << \"fetch failed: \" << e.what() << \"\\n\";\n+        return 1;\n+    }\n }\n \n }  // namespace kalman_analyzer\n*** End Patch\nPATCH\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "grep -n \"#include\" -n /app/src/fetch.cpp && sed -n '1,220p' /app/src/fetch.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release\n",
+      "duration": 2.0
+    },
+    {
+      "keystrokes": "cmake --build /app/build --target kalman_analyzer -j\"$(nproc)\"\n",
+      "duration": 10.0
+    },
+    {
+      "keystrokes": "rm -rf /app/data/cache\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "/app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache\n",
+      "duration": 5.0
+    },
+    {
+      "keystrokes": "ls -la /app/data/cache\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat /app/data/cache/manifest.json\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

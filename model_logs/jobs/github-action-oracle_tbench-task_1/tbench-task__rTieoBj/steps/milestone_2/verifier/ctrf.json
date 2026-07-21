@@ -1,0 +1,56 @@
+{
+    "results": {
+        "tool": {
+            "name": "pytest",
+            "version": "8.4.1"
+        },
+        "summary": {
+            "tests": 4,
+            "passed": 4,
+            "failed": 0,
+            "skipped": 0,
+            "pending": 0,
+            "other": 0,
+            "start": 1779795272.533139,
+            "stop": 1779795272.7376788
+        },
+        "tests": [
+            {
+                "name": "test_m2.py::test_m2_smooth_exits_zero_and_writes_outputs",
+                "status": "passed",
+                "duration": 0.01315653299997166,
+                "start": 1779795272.557073,
+                "stop": 1779795272.5705297,
+                "retries": 0,
+                "file_path": "test_m2.py"
+            },
+            {
+                "name": "test_m2.py::test_m2_smoothed_states_match_reference",
+                "status": "passed",
+                "duration": 0.09103083100001186,
+                "start": 1779795272.5707655,
+                "stop": 1779795272.6620474,
+                "retries": 0,
+                "file_path": "test_m2.py"
+            },
+            {
+                "name": "test_m2.py::test_m2_smooth_passthrough_fields_match_cache",
+                "status": "passed",
+                "duration": 0.052091687000029196,
+                "start": 1779795272.6622822,
+                "stop": 1779795272.7146223,
+                "retries": 0,
+                "file_path": "test_m2.py"
+            },
+            {
+                "name": "test_m2.py::test_m2_fetch_still_passes",
+                "status": "passed",
+                "duration": 0.02239619799996717,
+                "start": 1779795272.7148488,
+                "stop": 1779795272.7374794,
+                "retries": 0,
+                "file_path": "test_m2.py"
+            }
+        ]
+    }
+}

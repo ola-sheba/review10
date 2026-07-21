@@ -1,0 +1,263 @@
+New Terminal Output:
+
+root@cd023a838ea8:/app# cat > /app/src/smooth.cpp << 'EOF'
+> #include "kalman_analyzer/smooth.hpp"
+> #include "kalman_analyzer/kalman.hpp"
+>
+> #include <nlohmann/json.hpp>
+> #include <filesystem>
+> #include <fstream>
+> #include <iostream>
+> #include <vector>
+> #include <cmath>
+> #include <array>
+> #include <algorithm>
+>
+]> namespace fs = std::filesystem;
+> using json = nlohmann::json;
+>
+> namespace kalman_analyzer {
+> namespace {
+>
+> // 2x2 matrix as array of 4 doubles [a00, a01, a10, a11]
+> struct Mat2 {
+>     double a[2][2]{};
+>     Mat2() = default;
+>     Mat2(double a00, double a01, double a10, double a11) {
+>         a[0][0] = a00; a[0][1] = a01;
+>         a[1][0] = a10; a[1][1] = a11;
+>     }
+> };
+>
+> struct Vec2 {
+>     double x[2]{};
+>     Vec2() = default;
+>     Vec2(double x0, double x1) { x[0] = x0; x[1] = x1; }
+> };
+>
+ > Mat2 mat_add(const Mat2 &A, const Mat2 &B) {
+>     Mat2 C;
+>     for (int i = 0; i < 2; i++)
+>         for (int j = 0; j < 2; j++)
+>             C.a[i][j] = A.a[i][j] + B.a[i][j];
+>     return C;
+> }
+>
+> Mat2 mat_sub(const Mat2 &A, const Mat2 &B) {
+>     Mat2 C;
+>     for (int i = 0; i < 2; i++)
+>         for (int j = 0; j < 2; j++)
+>             C.a[i][j] = A.a[i][j] - B.a[i][j];
+>     return C;
+> }
+>
+> Mat2 mat_mul(const Mat2 &A, const Mat2 &B) {
+>     Mat2 C;
+>     for (int i = 0; i < 2; i++)
+>         for (int j = 0; j < 2; j++)
+>             for (int k = 0; k < 2; k++)
+>                 C.a[i][j] += A.a[i][k] * B.a[k][j];
+>     return C;
+> }
+>
+ > Mat2 mat_transpose(const Mat2 &A) {
+>     return Mat2(A.a[0][0], A.a[1][0], A.a[0][1], A.a[1][1]);
+> }
+>
+[> Mat2 mat_inv(const Mat2 &A) {
+>     double det = A.a[0][0] * A.a[1][1] - A.a[0][1] * A.a[1][0];
+>     Mat2 inv;
+>     inv.a[0][0] = A.a[1][1] / det;
+>     inv.a[0][1] = -A.a[0][1] / det;
+>     inv.a[1][0] = -A.a[1][0] / det;
+>     inv.a[1][1] = A.a[0][0] / det;
+>     return inv;
+> }
+>
+> Vec2 mat_vec_mul(const Mat2 &A, const Vec2 &v) {
+>     Vec2 r;
+>     r.x[0] = A.a[0][0] * v.x[0] + A.a[0][1] * v.x[1];
+>     r.x[1] = A.a[1][0] * v.x[0] + A.a[1][1] * v.x[1];
+>     return r;
+> }
+>
+> Vec2 vec_add(const Vec2 &a, const Vec2 &b) {
+>     return Vec2(a.x[0] + b.x[0], a.x[1] + b.x[1]);
+> }
+>
+;> Vec2 vec_sub(const Vec2 &a, const Vec2 &b) {
+>     return Vec2(a.x[0] - b.x[0], a.x[1] - b.x[1]);
+> }
+>
+> double round6(double v) {
+>     return std::round(v * 1e6) / 1e6;
+> }
+>
+> int process_run(const fs::path &cache_file, const fs::path &out_dir) {
+>     std::ifstream ifs(cache_file);
+>     if (!ifs) {
+>         std::cerr << "Cannot open " << cache_file << "\n";
+>         return 1;
+>     }
+>     json doc = json::parse(ifs);
+>     ifs.close();
+>
+>     Meta m = meta_from_json(doc.at("meta"));
+>     const auto &series = doc.at("series");
+>     std::vector<double> t_vec = series.at("t").get<std::vector<double>>();
+>     std::vector<double> y_vec = series.at("y").get<std::vector<double>>();
+>     int N = static_cast<int>(y_vec.size());
+>
+>     double dt = m.dt;
+>     double q = m.q_process;
+>     double r = m.r_measurement;
+>
+i>     // State transition matrix F
+>     Mat2 F(1.0, dt, 0.0, 1.0);
+>     Mat2 Ft = mat_transpose(F);
+>
+>     // Process noise Q
+>     double dt4_4 = dt * dt * dt * dt / 4.0;
+>     double dt3_2 = dt * dt * dt / 2.0;
+>     double dt2 = dt * dt;
+>     Mat2 Q(q * dt4_4, q * dt3_2, q * dt3_2, q * dt2);
+>
+>     // H = [1, 0], R = r_measurement (scalar)
+>     // Initial state
+>     Vec2 x0(m.x0_position, m.x0_velocity);
+>     Mat2 P0(m.p0_position_variance, 0.0, 0.0, m.p0_velocity_variance);
+>
+>     // Forward Kalman filter
+>     // Store filtered states and covariances, and predicted states/covariances
+>     std::vector<Vec2> x_filt(N);
+>     std::vector<Mat2> P_filt(N);
+>     std::vector<Vec2> x_pred(N);
+>     std::vector<Mat2> P_pred(N);
+>
+>     Vec2 x_cur = x0;
+>     Mat2 P_cur = P0;
+>
+>     for (int i = 0; i < N; i++) {
+>         // Predict
+>         Vec2 xp = mat_vec_mul(F, x_cur);
+>         Mat2 Pp = mat_add(mat_mul(mat_mul(F, P_cur), Ft), Q);
+>
+>         x_pred[i] = xp;
+>         P_pred[i] = Pp;
+>
+>         // Update: H = [1, 0]
+>         // S = H * Pp * H^T + R = Pp[0][0] + R
+>         double S = Pp.a[0][0] + r;
+>         // K = Pp * H^T / S = [Pp[0][0]/S, Pp[1][0]/S]^T
+>         Vec2 K(Pp.a[0][0] / S, Pp.a[1][0] / S);
+>         // Innovation: y - H*xp = y - xp[0]
+>         double innov = y_vec[i] - xp.x[0];
+>         // x_filt = xp + K * innov
+>         x_cur = Vec2(xp.x[0] + K.x[0] * innov, xp.x[1] + K.x[1] * innov);
+>         // P_filt = (I - K*H) * Pp
+>         // K*H = [[K[0], 0], [K[1], 0]]
+>         Mat2 KH(K.x[0], 0.0, K.x[1], 0.0);
+>         Mat2 I_KH(1.0 - KH.a[0][0], -KH.a[0][1], -KH.a[1][0], 1.0 - KH.a[1][1]);
+>         P_cur = mat_mul(I_KH, Pp);
+>
+>         x_filt[i] = x_cur;
+>         P_filt[i] = P_cur;
+>     }
+>
+>     // RTS Backward smoother
+>     std::vector<Vec2> x_smooth(N);
+>     std::vector<Mat2> P_smooth(N);
+>
+>     x_smooth[N - 1] = x_filt[N - 1];
+>     P_smooth[N - 1] = P_filt[N - 1];
+>
+>     for (int i = N - 2; i >= 0; i--) {
+>         // G_k = P_filt[k] * F^T * inv(P_pred[k+1])
+>         Mat2 PFt = mat_mul(P_filt[i], Ft);
+>         Mat2 P_pred_inv = mat_inv(P_pred[i + 1]);
+>         Mat2 G = mat_mul(PFt, P_pred_inv);
+>
+>         // x_smooth[k] = x_filt[k] + G * (x_smooth[k+1] - x_pred[k+1])
+>         Vec2 dx = vec_sub(x_smooth[i + 1], x_pred[i + 1]);
+>         x_smooth[i] = vec_add(x_filt[i], mat_vec_mul(G, dx));
+>
+>         // P_smooth[k] = P_filt[k] + G * (P_smooth[k+1] - P_pred[k+1]) * G^T
+>         Mat2 dP = mat_sub(P_smooth[i + 1], P_pred[i + 1]);
+>         P_smooth[i] = mat_add(P_filt[i], mat_mul(mat_mul(G, dP), mat_transpose(G)));
+>     }
+>
+>     // Build output JSON
+>     json out;
+>     out["run_id"] = m.run_id;
+>     out["sample_rate_hz"] = round6(m.sample_rate_hz);
+>
+>     json timesteps = json::array();
+>     for (int i = 0; i < N; i++) {
+>         json step;
+>         step["t"] = round6(t_vec[i]);
+>         step["y"] = round6(y_vec[i]);
+>         step["position"] = round6(x_smooth[i].x[0]);
+>         step["velocity"] = round6(x_smooth[i].x[1]);
+>         step["position_std"] = round6(std::sqrt(P_smooth[i].a[0][0]));
+>         step["velocity_std"] = round6(std::sqrt(P_smooth[i].a[1][1]));
+>         timesteps.push_back(step);
+>     }
+>     out["timesteps"] = timesteps;
+>
+>     // Write output file
+>     fs::path out_file = out_dir / (m.run_id + ".json");
+>     std::ofstream ofs(out_file);
+>     if (!ofs) {
+>         std::cerr << "Cannot write " << out_file << "\n";
+>         return 1;
+>     }
+>     ofs << out.dump(2) << "\n";
+>     ofs.close();
+>     return 0;
+> }
+>
+> }  // namespace
+>
+> int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+>     fs::path cache_path(cache_dir);
+>     fs::path out_path(out_dir);
+>
+>     if (!fs::exists(cache_path)) {
+>         std::cerr << "Cache directory does not exist: " << cache_dir << "\n";
+>         return 1;
+>     }
+>
+>     fs::create_directories(out_path);
+>
+>     int count = 0;
+>     for (const auto &entry : fs::directory_iterator(cache_path)) {
+>         if (!entry.is_regular_file()) continue;
+>         std::string filename = entry.path().filename().string();
+>         // Only process run_*.json files, skip manifest.json
+>         if (filename.size() < 9) continue; // "run_X.json" minimum
+>         if (filename.substr(0, 4) != "run_") continue;
+>         if (filename.substr(filename.size() - 5) != ".json") continue;
+>
+>         int rc = process_run(entry.path(), out_path);
+>         if (rc != 0) return rc;
+>         count++;
+>     }
+>
+>     if (count == 0) {
+>         std::cerr << "No run_*.json files found in " << cache_dir << "\n";
+>         return 1;
+>     }
+>
+>     return 0;
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@cd023a838ea8:/app# cd /app/build && cmake .. -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -5
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@cd023a838ea8:/app/build# make -j$(nproc) 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+

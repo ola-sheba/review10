@@ -1,0 +1,52 @@
+New Terminal Output:
+
+root@c9852f753c14:/app# sed -n '1,240p' src/report.cpp
+#include "kalman_analyzer/report.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &, const std::string &, const std::string &) {
+    std::cerr << "report not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# sed -n '240,520p' src/report.cpp
+root@c9852f753c14:/app# sed -n '1,220p' include/kalman_analyzer/report.hpp
+#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+               const std::string &out_path);
+
+}  // namespace kalman_analyzer
+root@c9852f753c14:/app# cat examples/cache_schema.json
+{
+  "run_id": "run_alpha",
+  "meta": {},
+  "series": {"t": [], "y": []},
+  "fetched_at_utc": "2026-01-01T00:00:00Z"
+}
+root@c9852f753c14:/app# cat examples/smooth_schema.json
+{
+  "run_id": "run_alpha",
+  "sample_rate_hz": 10.0,
+  "timesteps": []
+}
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json
+> print('cache keys:', json.load(open('data/cache/run_alpha.json')).keys())
+> print('cache.series keys:', json.load(open('data/cache/run_alpha.json'))['series'].keys())
+> print('smooth keys:', json.load(open('data/smooth/run_alpha.json')).keys())
+> print('smooth.timesteps[0] keys:', json.load(open('data/smooth/run_alpha.json'))['timesteps'][0].keys())
+> PY
+cache keys: dict_keys(['fetched_at_utc', 'meta', 'run_id', 'series'])
+cache.series keys: dict_keys(['t', 'y'])
+smooth keys: dict_keys(['run_id', 'sample_rate_hz', 'timesteps'])
+smooth.timesteps[0] keys: dict_keys(['position', 'position_std', 't', 'velocity', 'velocity_std', 'y'])
+root@c9852f753c14:/app#

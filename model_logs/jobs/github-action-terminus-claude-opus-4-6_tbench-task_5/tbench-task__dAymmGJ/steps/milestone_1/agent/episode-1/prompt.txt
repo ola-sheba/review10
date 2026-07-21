@@ -1,0 +1,138 @@
+New Terminal Output:
+root@df83404faf07:/app# find /app -type f | head -50
+/app/CMakeLists.txt
+/app/build/CMakeCache.txt
+/app/build/CMakeFiles/3.25.1/CMakeCXXCompiler.cmake
+/app/build/CMakeFiles/3.25.1/CMakeDetermineCompilerABI_CXX.bin
+/app/build/CMakeFiles/3.25.1/CMakeSystem.cmake
+/app/build/CMakeFiles/3.25.1/CompilerIdCXX/CMakeCXXCompilerId.cpp
+/app/build/CMakeFiles/3.25.1/CompilerIdCXX/a.out
+/app/build/CMakeFiles/CMakeDirectoryInformation.cmake
+/app/build/CMakeFiles/CMakeOutput.log
+/app/build/CMakeFiles/Makefile.cmake
+/app/build/CMakeFiles/Makefile2
+/app/build/CMakeFiles/TargetDirectories.txt
+/app/build/CMakeFiles/cmake.check_cache
+/app/build/CMakeFiles/kalman_analyzer.dir/DependInfo.cmake
+/app/build/CMakeFiles/kalman_analyzer.dir/build.make
+/app/build/CMakeFiles/kalman_analyzer.dir/cmake_clean.cmake
+/app/build/CMakeFiles/kalman_analyzer.dir/compiler_depend.make
+/app/build/CMakeFiles/kalman_analyzer.dir/compiler_depend.ts
+/app/build/CMakeFiles/kalman_analyzer.dir/depend.make
+/app/build/CMakeFiles/kalman_analyzer.dir/flags.make
+/app/build/CMakeFiles/kalman_analyzer.dir/link.txt
+/app/build/CMakeFiles/kalman_analyzer.dir/progress.make
+/app/build/CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/http.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/http.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/kalman.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/kalman.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/main.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/main.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/report.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/util.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/util.cpp.o.d
+/app/build/CMakeFiles/progress.marks
+/app/build/Makefile
+/app/build/cmake_install.cmake
+/app/build/kalman_analyzer
+/app/config/build_options.txt
+/app/config/http_defaults.txt
+/app/data/README.md
+/app/docs/api-reference.md
+/app/docs/architecture.md
+/app/docs/cli-reference.md
+/app/examples/cache_schema.json
+/app/examples/smooth_schema.json
+/app/include/kalman_analyzer/fetch.hpp
+/app/include/kalman_analyzer/http.hpp
+root@df83404faf07:/app# cat /app/docs/api-reference.md
+# Lab Experiment API (v1)
+
+Base URL: `http://127.0.0.1:5000`
+
+## Health
+
+`GET /healthz` → `200` with `{"status": "ok"}`.
+
+## List experiments
+
+`GET /api/v1/experiments`
+
+Response:
+
+```json
+{
+  "api_version": "v1",
+  "seed": 42,
+  "runs": [
+    {
+      "run_id": "run_alpha",
+      "label": "thermal_probe_a",
+      "sample_rate_hz": 10.0,
+      "n_timesteps": 60
+    }
+  ]
+}
+```
+
+## Run metadata
+
+`GET /api/v1/experiments/{run_id}/meta`
+
+Returns Kalman tuning fields:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `run_id` | string | Stable identifier |
+| `label` | string | Human label |
+| `sample_rate_hz` | number | Sampling rate |
+| `dt` | number | `1 / sample_rate_hz` |
+| `q_process` | number | Process noise scale |
+| `r_measurement` | number | Measurement noise variance |
+| `x0_position` | number | Initial position |
+| `x0_velocity` | number | Initial velocity |
+| `p0_position_variance` | number | Initial position variance |
+| `p0_velocity_variance` | number | Initial velocity variance |
+| `n_timesteps` | integer | Series length |
+
+Unknown `run_id` → `404` with `{"error": "not_found"}`.
+
+## Noisy series
+
+`GET /api/v1/experiments/{run_id}/series`
+
+```json
+{
+  "t": [0.0, 0.1, ...],
+  "y": [0.12, 0.09, ...]
+}
+```
+
+Arrays are equal length. Timestamps are seconds from run start.
+root@df83404faf07:/app# cat /app/CMakeLists.txt
+cmake_minimum_required(VERSION 3.16)
+project(kalman_analyzer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(CURL REQUIRED)
+
+add_executable(kalman_analyzer
+    src/main.cpp
+    src/http.cpp
+    src/fetch.cpp
+    src/kalman.cpp
+    src/smooth.cpp
+    src/report.cpp
+    src/util.cpp
+)
+
+target_include_directories(kalman_analyzer PRIVATE include third_party)
+target_link_libraries(kalman_analyzer PRIVATE CURL::libcurl)
+root@df83404faf07:/app#

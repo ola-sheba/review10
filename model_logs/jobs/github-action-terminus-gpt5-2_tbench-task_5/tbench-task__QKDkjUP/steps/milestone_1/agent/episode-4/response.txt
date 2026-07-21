@@ -1,0 +1,6 @@
+{
+  "analysis": "The `fetch` subcommand is fully implemented in /app/src/fetch.cpp and compiles. Running `/app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache` exits 0, creates manifest.json plus one JSON per run_id, with run_ids sorted and run_count correct. Per-run `meta` and `series` match live API responses exactly, and all files share the same fetched_at_utc. Output directory hygiene is enforced: an extra file added to the cache directory is removed after a successful fetch. Requirements for Milestone 1 are satisfied.",
+  "plan": "No further changes are needed. Mark the task complete.",
+  "commands": [],
+  "task_complete": true
+}

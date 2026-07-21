@@ -1,0 +1,75 @@
+New Terminal Output:
+
+root@0e093f4f42d1:/app# ls -la
+total 4
+drwxrwxrwx 13 root root 184 May 26 11:37 .
+drwxr-xr-x 21 root root 314 May 26 11:41 ..
+-rwxrwxrwx  1 root root 463 May 26 11:36 CMakeLists.txt
+drwxrwxrwx  3 root root 112 May 26 11:40 build
+drwxrwxrwx  2 root root  56 May 26 11:36 config
+drwxrwxrwx  5 root root  70 May 26 11:41 data
+drwxrwxrwx  2 root root  77 May 26 11:36 docs
+drwxrwxrwx  2 root root  57 May 26 11:36 examples
+drwxrwxrwx  3 root root  29 May 26 11:36 include
+drwxrwxrwx  3 root root  49 May 26 11:36 lab_api
+drwxrwxrwx  2 root root   6 May 26 11:37 output
+drwxrwxrwx  2 root root  24 May 26 11:36 scripts
+drwxrwxrwx  2 root root 125 May 26 11:36 src
+drwxrwxrwx  3 root root  22 May 26 11:36 third_party
+root@0e093f4f42d1:/app# find . -maxdepth 4 -type f -name 'Cargo.toml' -o -name 'pyproject.toml' -o -name 'package.json' -o -name 'go.mod'
+root@0e093f4f42d1:/app# find . -maxdepth 4 -type f -name '*.rs' -o -name '*.py' | head
+./lab_api/app.py
+root@0e093f4f42d1:/app# ls -la /app/build || true
+total 344
+drwxrwxrwx  3 root root    112 May 26 11:40 .
+drwxrwxrwx 13 root root    184 May 26 11:37 ..
+-rwxrwxrwx  1 root root  13469 May 26 11:37 CMakeCache.txt
+drwxrwxrwx  5 root root    244 May 26 11:41 CMakeFiles
+-rw-r--r--  1 root root  10121 May 26 11:38 Makefile
+-rwxrwxrwx  1 root root   1591 May 26 11:37 cmake_install.cmake
+-rwxr-xr-x  1 root root 316288 May 26 11:40 kalman_analyzer
+root@0e093f4f42d1:/app# file /app/build/kalman_analyzer || true
+bash: file: command not found
+root@0e093f4f42d1:/app# /app/build/kalman_analyzer --help || true
+Usage:
+  kalman_analyzer fetch --base-url <url> --out-dir <path>
+  kalman_analyzer smooth --cache-dir <path> --out-dir <path>
+  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>
+root@0e093f4f42d1:/app# find . -maxdepth 5 -type f | grep -i kalman | head -n 50
+./build/CMakeFiles/kalman_analyzer.dir/DependInfo.cmake
+./build/CMakeFiles/kalman_analyzer.dir/build.make
+./build/CMakeFiles/kalman_analyzer.dir/cmake_clean.cmake
+./build/CMakeFiles/kalman_analyzer.dir/compiler_depend.make
+./build/CMakeFiles/kalman_analyzer.dir/compiler_depend.ts
+./build/CMakeFiles/kalman_analyzer.dir/depend.make
+./build/CMakeFiles/kalman_analyzer.dir/flags.make
+./build/CMakeFiles/kalman_analyzer.dir/link.txt
+./build/CMakeFiles/kalman_analyzer.dir/progress.make
+./build/CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o.d
+./build/CMakeFiles/kalman_analyzer.dir/src/http.cpp.o
+./build/CMakeFiles/kalman_analyzer.dir/src/http.cpp.o.d
+./build/CMakeFiles/kalman_analyzer.dir/src/kalman.cpp.o
+./build/CMakeFiles/kalman_analyzer.dir/src/kalman.cpp.o.d
+./build/CMakeFiles/kalman_analyzer.dir/src/main.cpp.o
+./build/CMakeFiles/kalman_analyzer.dir/src/main.cpp.o.d
+./build/CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+./build/CMakeFiles/kalman_analyzer.dir/src/report.cpp.o.d
+./build/CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o.d
+./build/CMakeFiles/kalman_analyzer.dir/src/util.cpp.o
+./build/CMakeFiles/kalman_analyzer.dir/src/util.cpp.o.d
+./build/CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+./build/CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o
+./build/CMakeFiles/kalman_analyzer.dir/compiler_depend.internal
+./build/kalman_analyzer
+./include/kalman_analyzer/fetch.hpp
+./include/kalman_analyzer/http.hpp
+./include/kalman_analyzer/kalman.hpp
+./include/kalman_analyzer/report.hpp
+./include/kalman_analyzer/smooth.hpp
+./include/kalman_analyzer/util.hpp
+./src/kalman.cpp
+root@0e093f4f42d1:/app# find . -maxdepth 6 -type f -name 'main.*' -o -name 'lib.*' -o -name 'cli.*'
+./build/CMakeFiles/kalman_analyzer.dir/src/main.cpp.o
+./build/CMakeFiles/kalman_analyzer.dir/src/main.cpp.o.d
+./src/main.cpp
+root@0e093f4f42d1:/app#

@@ -1,0 +1,6 @@
+{
+  "analysis": "All verification checks pass:\n1. `fetch` exits 0 and creates `manifest.json` plus one cache file per run (5 total files = 4 runs + manifest)\n2. `manifest.json` fields match the live experiments list (api_version='v1', seed=42, sorted run_ids, run_count=4)\n3. Each cache file contains `run_id`, `meta`, `series`, and `fetched_at_utc`; meta and series match live API responses exactly\n4. All per-run files share the same `fetched_at_utc` as `manifest.json`\n5. The cache directory contains no files other than `manifest.json` and `{run_id}.json`\n6. Anti-cheat: deleting cache and re-fetching reproduces series arrays matching the API",
+  "plan": "The task is complete. All milestone 1 requirements are satisfied.",
+  "commands": [],
+  "task_complete": true
+}

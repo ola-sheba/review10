@@ -1,0 +1,30 @@
+{
+    "id": "806ef70b-070e-4bf8-b561-1730896dcbf4",
+    "started_at": "2026-05-26T11:36:43.555111",
+    "finished_at": "2026-05-26T11:43:17.840360",
+    "n_total_trials": 1,
+    "stats": {
+        "n_trials": 1,
+        "n_errors": 0,
+        "evals": {
+            "terminus-2__@openai/gpt-5.2__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.6666666666666666
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.6666666666666666": [
+                            "tbench-task__QKDkjUP"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        }
+    }
+}

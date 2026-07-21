@@ -1,0 +1,188 @@
+New Terminal Output:
+
+root@b836ad0a49f7:/app# apply_patch<<'PATCH'
+th(out_dir);
++        fs::create_directories(out_path);
++
++        const std::string fetched_at = utc_now_iso();
++
++        const auto list_body = http_get(join_url(base_url, "/api/v1/experiments"));
++        const auto list_json = nlohmann::json::parse(list_body);
++
++        const std::string api_version = list_json.at("api_version").get<std::string>();
++        const int seed = list_json.at("seed").get<int>();
++        const auto &runs = list_json.at("runs");
++        if (!runs.is_array()) {
++            throw std::runtime_error("runs is not an array");
++        }
++
++        std::vector<std::string> run_ids;
++        run_ids.reserve(runs.size());
++        for (const auto &r : runs) {
++            run_ids.push_back(r.at("run_id").get<std::string>());
++        }
++        std::sort(run_ids.begin(), run_ids.end());
++
++        std::set<std::string> expected_files;
++        expected_files.insert("manifest.json");
++
++        // Fetch and write each run.
++        for (const auto &run_id : run_ids) {
++            co> *** Begin Patch
+> *** Update File: /app/src/fetch.cpp
+> @@
+>  #include "kalman_analyzer/fetch.hpp"
+>
+> +#include "kalman_analyzer/http.hpp"
+> +#include "kalman_analyzer/util.hpp"
+H> +
+> +#include <algorithm>
+> +#include <filesystem>
+> +#include <fstream>
+>  #include <iostream>
+> +#include <set>
+> +#include <stdexcept>
+> +#include <string>
+> +
+> +#include <nlohmann/json.hpp>
+>
+>  namespace kalman_analyzer {
+> +
+> +namespace {
+> +
+> +namespace fs = std::filesystem;
+> +
+> +std::string join_url(const std::string &base, const std::string &path) {
+> +    if (base.empty()) return path;
+> +    if (!path.empty() && path[0] == '/') {
+> +        if (!base.empty() && base.back() == '/') return base.substr(0, base.size() - 1) + path;
+> +        return base + path;
+> +    }
+> +    if (!base.empty() && base.back() == '/') return base + path;
+> +    return base + "/" + path;
+> +}
+> +
+> +void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+> +    const fs::path tmp_path = final_path.string() + ".tmp";
+> +    {
+> +        std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+> +        if (!ofs) {
+> +            throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+> +        }
+> +        ofs << j.dump(2) << "\n";
+> +        if (!ofs) {
+> +            throw std::runtime_error("failed writing file: " + tmp_path.string());
+> +        }
+> +    }
+> +    std::error_code ec;
+> +    fs::rename(tmp_path, final_path, ec);
+> +    if (ec) {
+> +        // On some FS, rename over existing may fail; try remove then rename.
+> +        fs::remove(final_path, ec);
+> +        ec.clear();
+> +        fs::rename(tmp_path, final_path, ec);
+> +        if (ec) {
+> +            throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+> +        }
+> +    }
+> +}
+> +
+> +}  // namespace
+>
+> -int run_fetch(const std::string &, const std::string &) {
+> -    std::cerr << "fetch not implemented\n";
+> -    return 1;
+> +int run_fetch(const std::string &base_url, const std::string &out_dir) {
+> +    try {
+> +        namespace fs = std::filesystem;
+> +        const fs::path out_path(out_dir);
+> +        fs::create_directories(out_path);
+> +
+> +        const std::string fetched_at = utc_now_iso();
+> +
+> +        const auto list_body = http_get(join_url(base_url, "/api/v1/experiments"));
+> +        const auto list_json = nlohmann::json::parse(list_body);
+> +
+> +        const std::string api_version = list_json.at("api_version").get<std::string>();
+> +        const int seed = list_json.at("seed").get<int>();
+> +        const auto &runs = list_json.at("runs");
+> +        if (!runs.is_array()) {
+> +            throw std::runtime_error("runs is not an array");
+> +        }
+> +
+> +        std::vector<std::string> run_ids;
+> +        run_ids.reserve(runs.size());
+> +        for (const auto &r : runs) {
+> +            run_ids.push_back(r.at("run_id").get<std::string>());
+> +        }
+> +        std::sort(run_ids.begin(), run_ids.end());
+> +
+> +        std::set<std::string> expected_files;
+> +        expected_files.insert("manifest.json");
+> +
+> +        // Fetch and write each run.
+> +        for (const auto &run_id : run_ids) {
+> +            const auto meta_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/meta"));
+> +            const auto series_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/series"));
+> +            const auto meta_json = nlohmann::json::parse(meta_body);
+> +            const auto series_json = nlohmann::json::parse(series_body);
+> +
+> +            nlohmann::json out = nlohmann::json::object();
+> +            out["run_id"] = run_id;
+> +            out["meta"] = meta_json;
+> +            out["series"] = series_json;
+> +            out["fetched_at_utc"] = fetched_at;
+> +
+> +            const std::string filename = run_id + ".json";
+> +            expected_files.insert(filename);
+> +            write_json_file_atomic(out_path / filename, out);
+> +        }
+> +
+> +        // Write manifest after all per-run files are written.
+> +        nlohmann::json manifest = nlohmann::json::object();
+> +        manifest["fetched_at_utc"] = fetched_at;
+> +        manifest["api_version"] = api_version;
+> +        manifest["seed"] = seed;
+> +        manifest["run_count"] = static_cast<int>(run_ids.size());
+> +        manifest["run_ids"] = run_ids;
+> +        write_json_file_atomic(out_path / "manifest.json", manifest);
+> +
+> +        // Hygiene: remove everything not expected.
+> +        for (const auto &ent : fs::directory_iterator(out_path)) {
+> +            const auto name = ent.path().filename().string();
+> +            if (expected_files.find(name) == expected_files.end()) {
+> +                std::error_code ec;
+> +                fs::remove_all(ent.path(), ec);
+> +                if (ec) {
+> +                    throw std::runtime_error("failed to remove unexpected entry: " + ent.path().string());
+> +                }
+> +            }
+> +        }
+> +
+> +        return 0;
+> +    } catch (const std::exception &e) {
+> +        std::cerr << "fetch failed: " << e.what() << "\n";
+> +        return 1;
+> +    }
+>  }
+>
+>  }  // namespace kalman_analyzer
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@b836ad0a49f7:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@b836ad0a49f7:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+[100%] Built target kalman_analyzer
+root@b836ad0a49f7:/app# rm -rf /app/data/cache && mkdir -p /app/data/cache
+root@b836ad0a49f7:/app# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache
+fetch not implemented
+root@b836ad0a49f7:/app# ls -la /app/data/cache
+total 0
+drwxr-xr-x 2 root root  6 May 26 11:38 .
+drwxrwxrwx 4 root root 50 May 26 11:38 ..
+root@b836ad0a49f7:/app# cat /app/data/cache/manifest.json
+cat: /app/data/cache/manifest.json: No such file or directory
+root@b836ad0a49f7:/app#

@@ -1,0 +1,74 @@
+{
+    "results": {
+        "tool": {
+            "name": "pytest",
+            "version": "8.4.1"
+        },
+        "summary": {
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "pending": 0,
+            "other": 0,
+            "start": 1779795615.6311982,
+            "stop": 1779795615.7985618
+        },
+        "tests": [
+            {
+                "name": "test_m1.py::test_m1_fetch_exits_zero_and_writes_all_runs",
+                "status": "passed",
+                "duration": 0.019840284000053998,
+                "start": 1779795615.6563296,
+                "stop": 1779795615.6764603,
+                "retries": 0,
+                "file_path": "test_m1.py"
+            },
+            {
+                "name": "test_m1.py::test_m1_manifest_matches_api",
+                "status": "passed",
+                "duration": 0.016182620999984465,
+                "start": 1779795615.6766856,
+                "stop": 1779795615.69305,
+                "retries": 0,
+                "file_path": "test_m1.py"
+            },
+            {
+                "name": "test_m1.py::test_m1_cache_matches_api_payloads",
+                "status": "passed",
+                "duration": 0.02743209600004093,
+                "start": 1779795615.693272,
+                "stop": 1779795615.7208807,
+                "retries": 0,
+                "file_path": "test_m1.py"
+            },
+            {
+                "name": "test_m1.py::test_m1_cache_directory_hygiene",
+                "status": "passed",
+                "duration": 0.015907547000040267,
+                "start": 1779795615.7210732,
+                "stop": 1779795615.7371523,
+                "retries": 0,
+                "file_path": "test_m1.py"
+            },
+            {
+                "name": "test_m1.py::test_m1_refetch_reproduces_series",
+                "status": "passed",
+                "duration": 0.030395937999969647,
+                "start": 1779795615.7373772,
+                "stop": 1779795615.7679694,
+                "retries": 0,
+                "file_path": "test_m1.py"
+            },
+            {
+                "name": "test_m1.py::test_m1_reference_fetch_parity",
+                "status": "passed",
+                "duration": 0.030005554000013035,
+                "start": 1779795615.7681808,
+                "stop": 1779795615.7983787,
+                "retries": 0,
+                "file_path": "test_m1.py"
+            }
+        ]
+    }
+}

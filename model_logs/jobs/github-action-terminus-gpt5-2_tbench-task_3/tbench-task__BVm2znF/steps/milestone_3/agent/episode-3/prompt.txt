@@ -1,0 +1,41 @@
+Current Terminal Screen:
+src/smooth.cpp:218:                st["velocity_std"] = std::sqrt(std::max(0.0, P_smooth[k].a11));
+src/smooth.cpp:229:        std::cerr << "smooth failed: " << e.what() << "\n";
+include/kalman_analyzer/report.hpp:7:int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+include/kalman_analyzer/smooth.hpp:7:int run_smooth(const std::string &cache_dir, const std::string &out_dir);
+root@b836ad0a49f7:/app# sed -n '1,260p' src/cli.cpp 2>/dev/null || true
+root@b836ad0a49f7:/app# sed -n '1,260p' src/analyzer.cpp 2>/dev/null || true
+root@b836ad0a49f7:/app# find include -type f -maxdepth 3 -print
+find: warning: you have specified the global option -maxdepth after the argument -type, but global options are not positional, i.e., -maxdepth affects tests spe
+cified before it as well as those specified after it.  Please specify global options before other arguments.
+include/kalman_analyzer/fetch.hpp
+include/kalman_analyzer/http.hpp
+include/kalman_analyzer/kalman.hpp
+include/kalman_analyzer/report.hpp
+include/kalman_analyzer/smooth.hpp
+include/kalman_analyzer/util.hpp
+root@b836ad0a49f7:/app# sed -n '1,260p' include/kalman_analyzer/kalman.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+struct Meta {
+    std::string run_id;
+    double sample_rate_hz{};
+    double dt{};
+    double q_process{};
+    double r_measurement{};
+    double x0_position{};
+    double x0_velocity{};
+    double p0_position_variance{};
+    double p0_velocity_variance{};
+    int n_timesteps{};
+};
+
+Meta meta_from_json(const nlohmann::json &meta);
+
+}  // namespace kalman_analyzer
+root@b836ad0a49f7:/app#

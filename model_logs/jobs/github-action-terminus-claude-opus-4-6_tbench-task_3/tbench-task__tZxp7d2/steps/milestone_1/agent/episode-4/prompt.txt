@@ -1,0 +1,121 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app# cat > /app/src/fetch.cpp << 'EOF'
+> #include "kalman_analyzer/fetch.hpp"
+> #include "kalman_analyzer/http.hpp"
+> #include "kalman_analyzer/util.hpp"
+>
+> #include <nlohmann/json.hpp>
+>
+> #include <algorithm>
+> #include <cstdlib>
+> #include <filesystem>
+> #include <fstream>
+> #include <iostream>
+> #include <string>
+> #include <vector>
+>
+> namespace fs = std::filesystem;
+> using json = nlohmann::json;
+>
+> namespace kalman_analyzer {
+>
+> int run_fetch(const std::string &base_url, const std::string &out_dir) {
+>     try {
+>         // Create output directory
+>         fs::create_directories(out_dir);
+>
+>         // 1. Fetch experiments list
+>         std::string experiments_body = http_get(base_url + "/api/v1/experiments");
+>         json experiments = json::parse(experiments_body);
+>
+>         std::string api_version = experiments["api_version"].get<std::string>();
+>         int seed = experiments["seed"].get<int>();
+>         auto runs = experiments["runs"];
+>
+>         // Collect run_ids
+>         std::vector<std::string> run_ids;
+>         for (const auto &run : runs) {
+>             run_ids.push_back(run["run_id"].get<std::string>());
+>         }
+>
+>         // Sort ascending lexicographically
+>         std::sort(run_ids.begin(), run_ids.end());
+>
+>         // Get a single timestamp for all files
+>         std::string fetched_at = utc_now_iso();
+>
+>         // Track which files we write
+>         std::vector<std::string> written_files;
+>
+>         // 2. For each run, fetch meta and series, write cache file
+>         for (const auto &run_id : run_ids) {
+>             std::string meta_body = http_get(base_url + "/api/v1/experiments/" + run_id + "/meta");
+>             std::string series_body = http_get(base_url + "/api/v1/experiments/" + run_id + "/series");
+>
+>             json meta = json::parse(meta_body);
+>             json series = json::parse(series_body);
+>
+>             json cache_entry;
+>             cache_entry["run_id"] = run_id;
+>             cache_entry["meta"] = meta;
+>             cache_entry["series"] = series;
+>             cache_entry["fetched_at_utc"] = fetched_at;
+>
+>             std::string filename = run_id + ".json";
+>             fs::path filepath = fs::path(out_dir) / filename;
+>             std::ofstream ofs(filepath);
+>             if (!ofs) {
+>                 std::cerr << "Failed to write " << filepath << std::endl;
+>                 return 1;
+>             }
+>             ofs << cache_entry.dump(2) << std::endl;
+>             ofs.close();
+>             written_files.push_back(filename);
+>         }
+>
+>         // 3. Write manifest.json
+>         json manifest;
+>         manifest["fetched_at_utc"] = fetched_at;
+>         manifest["api_version"] = api_version;
+>         manifest["seed"] = seed;
+>         manifest["run_count"] = static_cast<int>(run_ids.size());
+>         manifest["run_ids"] = run_ids;
+>
+>         fs::path manifest_path = fs::path(out_dir) / "manifest.json";
+>         std::ofstream mofs(manifest_path);
+>         if (!mofs) {
+>             std::cerr << "Failed to write manifest.json" << std::endl;
+>             return 1;
+>         }
+>         mofs << manifest.dump(2) << std::endl;
+>         mofs.close();
+>         written_files.push_back("manifest.json");
+>
+>         // 4. Clean up: remove any files not in written_files
+>         std::sort(written_files.begin(), written_files.end());
+>         for (const auto &entry : fs::directory_iterator(out_dir)) {
+>             std::string name = entry.path().filename().string();
+>             if (!std::binary_search(written_files.begin(), written_files.end(), name)) {
+>                 fs::remove_all(entry.path());
+>             }
+>         }
+>
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "fetch error: " << e.what() << std::endl;
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@87f7bb3648cf:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -5
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@87f7bb3648cf:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)" 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@87f7bb3648cf:/app#

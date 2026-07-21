@@ -1,0 +1,14 @@
+{
+  "analysis": "I have a complete picture of the project. The fetch.cpp is a stub that needs to be implemented. I have http_get() for making HTTP requests, nlohmann/json for JSON parsing/writing, and util functions for timestamps. I need to implement run_fetch to: 1) call the experiments list endpoint, 2) for each run, fetch meta and series, 3) write per-run JSON files, 4) write manifest.json, 5) ensure directory hygiene.",
+  "plan": "First check if the Flask API is running, then implement fetch.cpp with the full logic.",
+  "commands": [
+    {
+      "keystrokes": "curl -s http://127.0.0.1:5000/healthz\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "curl -s http://127.0.0.1:5000/api/v1/experiments\n",
+      "duration": 1.0
+    }
+  ]
+}

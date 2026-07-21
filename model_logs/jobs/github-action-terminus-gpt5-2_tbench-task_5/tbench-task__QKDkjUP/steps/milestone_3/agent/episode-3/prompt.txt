@@ -1,0 +1,41 @@
+Current Terminal Screen:
+> +            report["runs"].push_back(rr.obj);
+> +        }
+> +
+> +        nlohmann::json summary;
+> +        summary["total_runs"] = static_cast<int>(run_rows.size());
+> +        summary["runs_with_anomalies"] = runs_with_anomalies;
+> +        summary["total_anomaly_points"] = total_anomaly_points;
+> +        summary["worst_run_id"] = worst_run_id;
+> +        report["summary"] = summary;
+> +
+> +        write_json_file(out_file, report);
+> +        return 0;
+> +    } catch (const std::exception &e) {
+> +        std::cerr << "report error: " << e.what() << "\n";
+> +        return 1;
+> +    }
+>  }
+>
+>  }  // namespace kalman_analyzer
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@a6c24e50a649:/app# cd /app/build && make -j"$(nproc)"
+[100%] Built target kalman_analyzer
+root@a6c24e50a649:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+report not implemented
+root@a6c24e50a649:/app/build# python3 - <<'PY'
+> import json
+> p='/app/output/analysis_report.json'
+> d=json.load(open(p))
+> print('keys',d.keys())
+> print('generated_at_utc',d['generated_at_utc'])
+> print('runs',len(d['runs']))
+> print('summary',d['summary'])
+> print('first run',d['runs'][0]['run_id'], 'intervals', d['runs'][0]['anomaly_count'])
+> PY
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/app/output/analysis_report.json'
+root@a6c24e50a649:/app/build#

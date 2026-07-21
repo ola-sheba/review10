@@ -1,0 +1,41 @@
+Current Terminal Screen:
+            for (int k = 0; k < N; k++) {
+                json ts;
+                ts["t"] = round6(t_vec[k]);
+                ts["y"] = round6(y_vec[k]);
+                ts["position"] = round6(x_smooth[k].x[0]);
+                ts["velocity"] = round6(x_smooth[k].x[1]);
+                ts["position_std"] = round6(std::sqrt(P_smooth[k].a[0][0]));
+                ts["velocity_std"] = round6(std::sqrt(P_smooth[k].a[1][1]));
+                timesteps.push_back(ts);
+            }
+            output["timesteps"] = timesteps;
+
+            // Write output file
+            std::string out_path = out_dir + "/" + meta.run_id + ".json";
+            std::ofstream ofs(out_path);
+            if (!ofs) {
+                std::cerr << "Cannot write " << out_path << "\n";
+                return 1;
+            }
+            ofs << output.dump(2) << "\n";
+            ofs.close();
+        }
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "smooth error: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+root@df83404faf07:/app/build# cat /app/data/smooth/run_alpha.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['timesteps'])); print(d['ti
+mesteps'][0])"
+60
+{'position': -0.118645, 'position_std': 0.158521, 't': 0.0, 'velocity': 0.26795, 'velocity_std': 0.076173, 'y': -0.085245}
+root@df83404faf07:/app/build# cat /app/data/cache/run_alpha.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['series']['y'])); print(d['r
+un_id'])"
+60
+run_alpha
+root@df83404faf07:/app/build#

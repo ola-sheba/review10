@@ -1,0 +1,59 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache
+root@87f7bb3648cf:/app# echo "Exit code: $?"
+Exit code: 0
+root@87f7bb3648cf:/app# ls -la /app/data/cache/
+total 20
+drwxrwxrwx 2 root root  114 May 26 11:39 .
+drwxrwxrwx 4 root root   50 May 26 11:37 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+root@87f7bb3648cf:/app# cat /app/data/cache/manifest.json
+{
+  "api_version": "v1",
+  "fetched_at_utc": "2026-05-26T11:39:04Z",
+  "run_count": 4,
+  "run_ids": [
+    "run_alpha",
+    "run_beta",
+    "run_delta",
+    "run_gamma"
+  ],
+  "seed": 42
+}
+root@87f7bb3648cf:/app# cat /app/data/cache/run_alpha.json | head -30
+{
+  "fetched_at_utc": "2026-05-26T11:39:04Z",
+  "meta": {
+    "dt": 0.1,
+    "label": "thermal_probe_a",
+    "n_timesteps": 60,
+    "p0_position_variance": 1.0,
+    "p0_velocity_variance": 0.25,
+    "q_process": 0.02,
+    "r_measurement": 0.35,
+    "run_id": "run_alpha",
+    "sample_rate_hz": 10.0,
+    "x0_position": 0.0,
+    "x0_velocity": 0.15
+  },
+  "run_id": "run_alpha",
+  "series": {
+    "t": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+root@87f7bb3648cf:/app#

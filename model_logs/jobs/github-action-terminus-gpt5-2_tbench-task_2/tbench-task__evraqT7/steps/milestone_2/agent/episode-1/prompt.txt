@@ -1,0 +1,78 @@
+New Terminal Output:
+
+root@0e093f4f42d1:/app# ls -ლა
+ls: invalid option -- ''
+Try 'ls --help' for more information.
+root@0e093f4f42d1:/app# find /app -maxdepth 3 -type f -name 'smooth.cpp' -o -name 'kalman.hpp' -o -name 'main.cpp' -o -name 'cli.cpp'
+/app/include/kalman_analyzer/kalman.hpp
+/app/src/main.cpp
+/app/src/smooth.cpp
+root@0e093f4f42d1:/app# sed -n '1,200p' /app/src/smooth.cpp
+#include "kalman_analyzer/smooth.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_smooth(const std::string &, const std::string &) {
+    std::cerr << "smooth not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+root@0e093f4f42d1:/app# sed -n '1,200p' /app/include/kalman_analyzer/kalman.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+struct Meta {
+    std::string run_id;
+    double sample_rate_hz{};
+    double dt{};
+    double q_process{};
+    double r_measurement{};
+    double x0_position{};
+    double x0_velocity{};
+    double p0_position_variance{};
+    double p0_velocity_variance{};
+    int n_timesteps{};
+};
+
+Meta meta_from_json(const nlohmann::json &meta);
+
+}  // namespace kalman_analyzer
+root@0e093f4f42d1:/app# ls -la /app/data/cache
+total 20
+drwxr-xr-x 2 root root  114 May 26 11:39 .
+drwxrwxrwx 5 root root   70 May 26 11:39 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json,glob
+> p=sorted([x for x in glob.glob('/app/data/cache/run_*.json')])
+> print('n_runs',len(p))
+> print('first',p[0] if p else None)
+> if p:
+>   with open(p[0]) as f: d=json.load(f)
+>   print(d.keys())
+>   print('meta keys',sorted(d.get('meta',{}).keys()))
+>   s=d.get('series',{})
+>   print('series keys',s.keys())
+>   print('len t',len(s.get('t',[])),'len y',len(s.get('y',[])))
+>   print('meta.n_timesteps',d.get('meta',{}).get('n_timesteps'))
+> PY
+n_runs 4
+first /app/data/cache/run_alpha.json
+dict_keys(['fetched_at_utc', 'meta', 'run_id', 'series'])
+meta keys ['dt', 'label', 'n_timesteps', 'p0_position_variance', 'p0_velocity_variance', 'q_process', 'r_measurement', 'run_id', 'sample_rate_hz', 'x0_position'
+, 'x0_velocity']
+series keys dict_keys(['t', 'y'])
+len t 60 len y 60
+meta.n_timesteps 60
+root@0e093f4f42d1:/app#

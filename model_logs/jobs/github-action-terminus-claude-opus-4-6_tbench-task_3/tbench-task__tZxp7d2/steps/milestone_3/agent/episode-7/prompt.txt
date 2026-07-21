@@ -1,0 +1,41 @@
+Current Terminal Screen:
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.669774,
+      "residual_mean": 0.000448,
+      "residual_std": 0.842371,
+      "run_id": "run_beta"
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.795249,
+      "residual_mean": 0.00101,
+      "residual_std": 0.776736,
+      "run_id": "run_delta"
+    },
+    {
+      "anomaly_count": 1,
+      "anomaly_intervals": [
+        {
+          "end_index": 27,
+          "end_t": 1.35,
+          "start_index": 25,
+          "start_t": 1.25
+        }
+      ],
+      "max_abs_z": 4.423743,
+      "residual_mean": -0.00072,
+      "residual_std": 0.9955,
+      "run_id": "run_gamma"
+    }
+  ],
+  "summary": {
+    "runs_with_anomalies": 2,
+    "total_anomaly_points": 6,
+    "total_runs": 4,
+    "worst_run_id": "run_gamma"
+  }
+}
+root@87f7bb3648cf:/app/build#

@@ -1,0 +1,10 @@
+New Terminal Output:
+9107)]
+root@63ebf5789227:/app/build# /app/build/kalman_analyzer fetch --base-url http://localhost:8080 --out-dir /tmp/test_cache && echo "FETCH OK: $?" || echo "FETCH
+FAILED: $?"
+fetch error: curl perform failed
+FETCH FAILED: 1
+root@63ebf5789227:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /tmp/test_smooth && echo "SMOOTH OK: $?" || echo "SMOOTH F
+AILED: $?"
+SMOOTH OK: 0
+root@63ebf5789227:/app/build#

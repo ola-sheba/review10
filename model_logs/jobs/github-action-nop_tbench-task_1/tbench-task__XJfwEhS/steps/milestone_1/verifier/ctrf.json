@@ -1,0 +1,92 @@
+{
+    "results": {
+        "tool": {
+            "name": "pytest",
+            "version": "8.4.1"
+        },
+        "summary": {
+            "tests": 6,
+            "passed": 0,
+            "failed": 6,
+            "skipped": 0,
+            "pending": 0,
+            "other": 0,
+            "start": 1779795245.2177505,
+            "stop": 1779795245.3164907
+        },
+        "tests": [
+            {
+                "name": "test_m1.py::test_m1_fetch_exits_zero_and_writes_all_runs",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.008958726000003026,
+                "start": 1779795245.2425363,
+                "stop": 1779795245.2666743,
+                "retries": 0,
+                "file_path": "test_m1.py",
+                "trace": "def test_m1_fetch_exits_zero_and_writes_all_runs() -> None:\n        \"\"\"fetch must exit 0 and create manifest.json plus one JSON file per manifest run.\"\"\"\n        result = _run_fetch()\n>       assert result.returncode == 0, result.stderr\nE       AssertionError: fetch not implemented\nE         \nE       assert 1 == 0\nE        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n').returncode\n\n/tests/test_m1.py:32: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            },
+            {
+                "name": "test_m1.py::test_m1_manifest_matches_api",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.007649972000024263,
+                "start": 1779795245.26689,
+                "stop": 1779795245.277544,
+                "retries": 0,
+                "file_path": "test_m1.py",
+                "trace": "def test_m1_manifest_matches_api() -> None:\n        \"\"\"manifest.json must index the live experiments list with sorted run_ids.\"\"\"\n>       assert _run_fetch().returncode == 0\nE       AssertionError: assert 1 == 0\nE        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n').returncode\nE        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n') = _run_fetch()\n\n/tests/test_m1.py:41: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            },
+            {
+                "name": "test_m1.py::test_m1_cache_matches_api_payloads",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.00697406299997283,
+                "start": 1779795245.2777324,
+                "stop": 1779795245.2874188,
+                "retries": 0,
+                "file_path": "test_m1.py",
+                "trace": "def test_m1_cache_matches_api_payloads() -> None:\n        \"\"\"Each cache file must embed meta and series identical to the live API.\"\"\"\n>       assert _run_fetch().returncode == 0\nE       AssertionError: assert 1 == 0\nE        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n').returncode\nE        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n') = _run_fetch()\n\n/tests/test_m1.py:53: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            },
+            {
+                "name": "test_m1.py::test_m1_cache_directory_hygiene",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.006852472999980819,
+                "start": 1779795245.2875998,
+                "stop": 1779795245.2971137,
+                "retries": 0,
+                "file_path": "test_m1.py",
+                "trace": "def test_m1_cache_directory_hygiene() -> None:\n        \"\"\"Cache directory must contain only manifest.json and per-run JSON files.\"\"\"\n>       assert _run_fetch().returncode == 0\nE       AssertionError: assert 1 == 0\nE        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n').returncode\nE        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n') = _run_fetch()\n\n/tests/test_m1.py:67: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            },
+            {
+                "name": "test_m1.py::test_m1_refetch_reproduces_series",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.006733374999953412,
+                "start": 1779795245.2972946,
+                "stop": 1779795245.3067474,
+                "retries": 0,
+                "file_path": "test_m1.py",
+                "trace": "def test_m1_refetch_reproduces_series() -> None:\n        \"\"\"Re-fetch after deleting cache must reproduce the same series arrays.\"\"\"\n>       assert _run_fetch().returncode == 0\nE       AssertionError: assert 1 == 0\nE        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n').returncode\nE        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n') = _run_fetch()\n\n/tests/test_m1.py:75: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            },
+            {
+                "name": "test_m1.py::test_m1_reference_fetch_parity",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.006693922999943425,
+                "start": 1779795245.3069243,
+                "stop": 1779795245.3163269,
+                "retries": 0,
+                "file_path": "test_m1.py",
+                "trace": "def test_m1_reference_fetch_parity() -> None:\n        \"\"\"Agent fetch must match the reference snapshot content for series/meta.\"\"\"\n>       assert _run_fetch().returncode == 0\nE       AssertionError: assert 1 == 0\nE        +  where 1 = CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n').returncode\nE        +    where CompletedProcess(args=['/app/build/kalman_analyzer', 'fetch', '--base-url', 'http://127.0.0.1:5000', '--out-dir', '/app/data/cache'], returncode=1, stdout='', stderr='fetch not implemented\\n') = _run_fetch()\n\n/tests/test_m1.py:86: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            }
+        ]
+    }
+}

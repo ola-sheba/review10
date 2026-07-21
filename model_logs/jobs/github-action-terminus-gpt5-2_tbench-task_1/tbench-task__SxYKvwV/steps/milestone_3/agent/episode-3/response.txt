@@ -1,0 +1,31 @@
+{
+  "analysis": "src/report.cpp is a stub printing \"report not implemented\" and returning 1, so Milestone 3 currently fails. We have confirmed cache JSON contains series.t and series.y, and smooth JSON contains timesteps with position and t (and y). util helpers exist for rounding floats to 6 decimals and generating UTC ISO timestamps. Next we must implement run_report in C++: iterate cache_dir for run_*.json, load cache and corresponding smooth file from smooth_dir, compute residuals (y - position), mean and std with divisor N (population), z scores, anomaly intervals (maximal contiguous segments where |z|>3 with length>=3), and write analysis_report.json with proper schema, sorting, and summary stats.",
+  "plan": "1) Inspect util.hpp/cpp and any filesystem/json IO helpers used by fetch/smooth for consistency (reading/writing, directory iteration). 2) Implement report.cpp using C++17 filesystem and nlohmann::json, reusing round_json6 and utc_now_iso, and ensuring output dir exists. 3) Update CMakeLists if report.cpp not already compiled/linked (likely is). 4) Rebuild via cmake --build. 5) Run the milestone report command and inspect the output JSON structure and key fields.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,260p' include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' src/util.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' src/smooth.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' src/fetch.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,220p' src/main.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat CMakeLists.txt\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

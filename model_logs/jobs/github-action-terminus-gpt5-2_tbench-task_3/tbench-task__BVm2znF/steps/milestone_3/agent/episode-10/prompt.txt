@@ -1,0 +1,67 @@
+New Terminal Output:
+tory
+root@b836ad0a49f7:/app/build# nl -ba /app/src/report.cpp | sed -n '55,80p'
+    55          int total_anomaly_points = 0;
+    56          std::string worst_run_id;
+    57          double worst_max_abs_z = -1.0;
+    58
+    59          for (const auto &cache_path : cache_files) {
+    60              const auto cache = load_json_file(cache_path);
+    61              const std::string run_id = cache.at("run_id").get<std::string>();
+    62
+    63              const auto t = cache.at("series").at("t");
+    64              const auto y = cache.at("series").at("y");
+    65              const size_t n = std::min(t.size(), y.size());
+    66
+    67              const auto smooth_path =
+    68                  std::filesystem::path(smooth_dir) / ("run_" + run_id + ".json");
+    69              const auto smooth = load_json_file(smooth_path);
+    70              const auto timesteps = smooth.at("timesteps");
+    71              const size_t m = timesteps.size();
+    72
+    73              const size_t N = std::min(n, m);
+    74
+    75              std::vector<double> residuals;
+    76              residuals.reserve(N);
+    77              for (size_t i = 0; i < N; i++) {
+    78                  const double yi = y.at(i).get<double>();
+    79                  const double pos = timesteps.at(i).at("position").get<double>();
+    80                  residuals.push_back(yi - pos);
+root@b836ad0a49f7:/app/build# perl -i -pe 'if($.==68){s/\("run_" \+ run_id \+ "\.json"\)/(run_id + "\.json")/;}' /app/src/report.cpp
+root@b836ad0a49f7:/app/build# nl -ba /app/src/report.cpp | sed -n '64,74p'
+    64              const auto y = cache.at("series").at("y");
+    65              const size_t n = std::min(t.size(), y.size());
+    66
+    67              const auto smooth_path =
+    68                  std::filesystem::path(smooth_dir) / (run_id + ".json");
+    69              const auto smooth = load_json_file(smooth_path);
+    70              const auto timesteps = smooth.at("timesteps");
+    71              const size_t m = timesteps.size();
+    72
+    73              const size_t N = std::min(n, m);
+    74
+root@b836ad0a49f7:/app/build# cd /app/build && make -j2
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+root@b836ad0a49f7:/app/build# ls -la /app/output && test -f /app/output/analysis_report.json && echo "report written"
+total 4
+drwxrwxrwx  2 root root   34 May 26 11:44 .
+drwxrwxrwx 13 root root  184 May 26 11:37 ..
+-rw-r--r--  1 root root 1252 May 26 11:44 analysis_report.json
+report written
+root@b836ad0a49f7:/app/build# python3 - <<'PY'
+> import json,re
+> p='/app/output/analysis_report.json'
+> with open(p) as f: j=json.load(f)
+> print('keys', list(j.keys()))
+> print('generated_at_utc', j['generated_at_utc'], 'match', bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", j['generated_at_utc'])))
+> print('run_ids', [r['run_id'] for r in j['runs']])
+> print('summary', j['summary'])
+> PY
+keys ['generated_at_utc', 'runs', 'summary']
+generated_at_utc 2026-05-26T11:44:07Z match True
+run_ids ['run_alpha', 'run_beta', 'run_delta', 'run_gamma']
+summary {'runs_with_anomalies': 2.0, 'total_anomaly_points': 6.0, 'total_runs': 4.0, 'worst_run_id': 'run_gamma'}
+root@b836ad0a49f7:/app/build#

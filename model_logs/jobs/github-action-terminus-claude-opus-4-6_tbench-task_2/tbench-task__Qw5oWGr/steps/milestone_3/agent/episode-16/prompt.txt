@@ -1,0 +1,13 @@
+New Terminal Output:
+
+root@cd023a838ea8:/app/build# python3 -c "import json; f=open('/app/output/analysis_report.json'); d=json.load(f); print('Valid JSON'); print('Runs:', len(d['ru
+ns'])); print('Summary:', d['summary'])"
+Valid JSON
+Runs: 4
+Summary: {'total_runs': 4, 'runs_with_anomalies': 2, 'total_anomaly_points': 6, 'worst_run_id': 'run_gamma'}
+root@cd023a838ea8:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth; echo "smooth exit: $?"
+smooth exit: 0
+root@cd023a838ea8:/app/build# cat /app/data/smooth/run_alpha.json | python3 -c "import json,sys; d=json.load(sys.stdin); print('Smooth valid, timesteps:', len(d
+['timesteps']))"
+Smooth valid, timesteps: 60
+root@cd023a838ea8:/app/build#

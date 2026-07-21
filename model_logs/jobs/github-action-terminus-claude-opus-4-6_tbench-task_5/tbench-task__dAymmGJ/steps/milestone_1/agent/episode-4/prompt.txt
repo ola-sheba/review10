@@ -1,0 +1,124 @@
+New Terminal Output:
+
+root@df83404faf07:/app# cat > /app/src/fetch.cpp << 'EOF'
+> #include "kalman_analyzer/fetch.hpp"
+> #include "kalman_analyzer/http.hpp"
+> #include "kalman_analyzer/util.hpp"
+>
+> #include <nlohmann/json.hpp>
+> #include <algorithm>
+> #include <filesystem>
+> #include <fstream>
+> #include <iostream>
+> #include <set>
+> #include <string>
+> #include <vector>
+>
+> namespace fs = std::filesystem;
+> using json = nlohmann::json;
+>
+> namespace kalman_analyzer {
+>
+> int run_fetch(const std::string &base_url, const std::string &out_dir) {
+>     try {
+>         // Get the current UTC timestamp (shared across all files)
+>         const std::string fetched_at = utc_now_iso();
+>
+>         // 1. Fetch experiments list
+>         std::string experiments_body = http_get(base_url + "/api/v1/experiments");
+>         json experiments = json::parse(experiments_body);
+>
+>         std::string api_version = experiments.at("api_version").get<std::string>();
+>         int seed = experiments.at("seed").get<int>();
+>         auto &runs = experiments.at("runs");
+>
+>         // Collect run_ids
+>         std::vector<std::string> run_ids;
+>         for (const auto &run : runs) {
+>             run_ids.push_back(run.at("run_id").get<std::string>());
+>         }
+>
+>         // Sort run_ids ascending lexicographically
+>         std::sort(run_ids.begin(), run_ids.end());
+>
+>         // 2. Create output directory
+>         fs::create_directories(out_dir);
+>
+>         // Track which files we expect to exist
+>         std::set<std::string> expected_files;
+>         expected_files.insert("manifest.json");
+>
+>         // 3. For each run, fetch meta and series, write cache file
+>         for (const auto &run_id : run_ids) {
+>             // Fetch meta
+>             std::string meta_body = http_get(base_url + "/api/v1/experiments/" + run_id + "/meta");
+>             json meta = json::parse(meta_body);
+>
+>             // Fetch series
+>             std::string series_body = http_get(base_url + "/api/v1/experiments/" + run_id + "/series");
+>             json series = json::parse(series_body);
+>
+>             // Build per-run cache object
+>             json cache_obj = json::object();
+>             cache_obj["run_id"] = run_id;
+>             cache_obj["meta"] = meta;
+>             cache_obj["series"] = series;
+>             cache_obj["fetched_at_utc"] = fetched_at;
+>
+>             // Write per-run file
+>             std::string filename = run_id + ".json";
+>             std::string filepath = out_dir + "/" + filename;
+>             std::ofstream ofs(filepath);
+>             if (!ofs) {
+>                 std::cerr << "Failed to write " << filepath << "\n";
+>                 return 1;
+>             }
+>             ofs << cache_obj.dump(2) << "\n";
+>             ofs.close();
+>
+>             expected_files.insert(filename);
+>         }
+>
+>         // 4. Write manifest.json
+>         json manifest = json::object();
+>         manifest["fetched_at_utc"] = fetched_at;
+>         manifest["api_version"] = api_version;
+>         manifest["seed"] = seed;
+>         manifest["run_count"] = static_cast<int>(run_ids.size());
+>         manifest["run_ids"] = run_ids;
+>
+>         std::string manifest_path = out_dir + "/manifest.json";
+>         std::ofstream mfs(manifest_path);
+>         if (!mfs) {
+>             std::cerr << "Failed to write manifest.json\n";
+>             return 1;
+>         }
+>         mfs << manifest.dump(2) << "\n";
+>         mfs.close();
+>
+>         // 5. Directory hygiene: remove any files not in expected set
+>         for (const auto &entry : fs::directory_iterator(out_dir)) {
+>             std::string name = entry.path().filename().string();
+>             if (expected_files.find(name) == expected_files.end()) {
+>                 fs::remove_all(entry.path());
+>             }
+>         }
+>
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "fetch error: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@df83404faf07:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -5
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@df83404faf07:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)" 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@df83404faf07:/app#

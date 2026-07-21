@@ -1,0 +1,43 @@
+New Terminal Output:
+
+root@df83404faf07:/app/build# python3 -c "import json; d=json.load(open('/app/output/analysis_report.json')); print('Valid JSON'); print('Keys:', list(d.keys())
+); print('generated_at_utc:', d['generated_at_utc']); print('num runs:', len(d['runs'])); print('summary:', d['summary'])"
+Valid JSON
+Keys: ['generated_at_utc', 'runs', 'summary']
+generated_at_utc: 2026-05-26T11:47:30Z
+num runs: 4
+summary: {'runs_with_anomalies': 2, 'total_anomaly_points': 6, 'total_runs': 4, 'worst_run_id': 'run_gamma'}
+root@df83404faf07:/app/build# head -30 /app/output/analysis_report.json
+{
+  "generated_at_utc": "2026-05-26T11:47:30Z",
+  "runs": [
+    {
+      "anomaly_count": 1,
+      "anomaly_intervals": [
+        {
+          "end_index": 42,
+          "end_t": 4.200000,
+          "start_index": 40,
+          "start_t": 4.000000
+        }
+      ],
+      "max_abs_z": 3.910516,
+      "residual_mean": -0.000692,
+      "residual_std": 1.068094,
+      "run_id": "run_alpha"
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.669520,
+      "residual_mean": 0.000271,
+      "residual_std": 0.842368,
+      "run_id": "run_beta"
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.795270,
+root@df83404faf07:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth && echo "smooth OK"
+smooth OK
+root@df83404faf07:/app/build#

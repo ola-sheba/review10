@@ -1,0 +1,204 @@
+{
+    "id": "775633db-64fe-4c16-90d4-426c61cafae1",
+    "task_name": "tbench-task",
+    "trial_name": "tbench-task__SxYKvwV",
+    "trial_uri": "file:///root/jobs/github-action-terminus-gpt5-2_tbench-task_1/tbench-task__SxYKvwV",
+    "task_id": {
+        "path": "harbor_tasks/tbench-task"
+    },
+    "source": null,
+    "task_checksum": "469cbbf8b8364e4a47d3cf7b851ea97958324e76f28a73473aeadcf069a015d4",
+    "config": {
+        "task": {
+            "path": "harbor_tasks/tbench-task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "tbench-task__SxYKvwV",
+        "trials_dir": "jobs/github-action-terminus-gpt5-2_tbench-task_1",
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "terminus-2",
+            "import_path": null,
+            "model_name": "openai/@openai/gpt-5.2",
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "kwargs": {},
+            "env": {}
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "suppress_override_warnings": false,
+            "mounts_json": null,
+            "env": {},
+            "kwargs": {}
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "env": {},
+            "disable": false
+        },
+        "artifacts": [],
+        "job_id": "2edd2ab7-385d-48b9-8eb1-f672527549cb"
+    },
+    "agent_info": {
+        "name": "terminus-2",
+        "version": "2.0.0",
+        "model_info": {
+            "name": "@openai/gpt-5.2",
+            "provider": "openai"
+        }
+    },
+    "agent_result": null,
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.6666666666666666
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-05-26T11:36:34.671656Z",
+    "finished_at": "2026-05-26T11:45:27.082002Z",
+    "environment_setup": {
+        "started_at": "2026-05-26T11:36:34.737386Z",
+        "finished_at": "2026-05-26T11:37:48.993291Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-05-26T11:37:48.993339Z",
+        "finished_at": "2026-05-26T11:37:50.770847Z"
+    },
+    "agent_execution": null,
+    "verifier": null,
+    "step_results": [
+        {
+            "step_name": "milestone_1",
+            "agent_result": {
+                "n_input_tokens": 58711,
+                "n_cache_tokens": 20992,
+                "n_output_tokens": 6320,
+                "cost_usd": 0.3163237,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 6,
+                    "api_request_times_msec": [
+                        10419.0194606781,
+                        13933.261394500732,
+                        19088.584423065186,
+                        15550.528287887573,
+                        7388.115644454956,
+                        2259.8798274993896
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 1.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:37:50.885556Z",
+                "finished_at": "2026-05-26T11:40:12.263041Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:40:12.370818Z",
+                "finished_at": "2026-05-26T11:40:15.875915Z"
+            }
+        },
+        {
+            "step_name": "milestone_2",
+            "agent_result": {
+                "n_input_tokens": 58300,
+                "n_cache_tokens": 15744,
+                "n_output_tokens": 8540,
+                "cost_usd": 0.3935764,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 5,
+                    "api_request_times_msec": [
+                        7022.258996963501,
+                        36644.13118362427,
+                        25318.230390548706,
+                        6837.742328643799,
+                        2456.7978382110596
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 0.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:40:15.983502Z",
+                "finished_at": "2026-05-26T11:41:52.536065Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:41:52.647515Z",
+                "finished_at": "2026-05-26T11:41:54.967114Z"
+            }
+        },
+        {
+            "step_name": "milestone_3",
+            "agent_result": {
+                "n_input_tokens": 115610,
+                "n_cache_tokens": 59648,
+                "n_output_tokens": 12376,
+                "cost_usd": 0.5632718,
+                "rollout_details": [],
+                "metadata": {
+                    "n_episodes": 12,
+                    "api_request_times_msec": [
+                        6279.318809509277,
+                        6465.388536453247,
+                        10300.3511428833,
+                        5541.824579238892,
+                        5413.566827774048,
+                        25184.87238883972,
+                        3946.1607933044434,
+                        19802.919149398804,
+                        9965.805530548096,
+                        18106.70280456543,
+                        7223.9439487457275,
+                        8016.985654830933
+                    ],
+                    "summarization_count": 0
+                }
+            },
+            "verifier_result": {
+                "rewards": {
+                    "reward": 1.0
+                }
+            },
+            "exception_info": null,
+            "agent_execution": {
+                "started_at": "2026-05-26T11:41:55.087794Z",
+                "finished_at": "2026-05-26T11:45:13.318265Z"
+            },
+            "verifier": {
+                "started_at": "2026-05-26T11:45:13.422534Z",
+                "finished_at": "2026-05-26T11:45:15.704270Z"
+            }
+        }
+    ]
+}

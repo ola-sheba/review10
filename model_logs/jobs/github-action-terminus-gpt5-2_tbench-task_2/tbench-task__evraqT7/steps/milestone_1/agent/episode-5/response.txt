@@ -1,0 +1,6 @@
+{
+  "analysis": "All Milestone 1 requirements for `fetch` appear satisfied: command runs successfully (exit 0), manifest.json and one per-run cache file per run are created, manifest fields match API list (api_version v1, seed 42, run_count 4, run_ids sorted), per-run files contain run_id/meta/series/fetched_at_utc, fetched_at_utc matches manifest, meta/series match live API responses, and the output directory contains only manifest.json and {run_id}.json files with no extras.",
+  "plan": "Mark the task complete for grading.",
+  "commands": [],
+  "task_complete": true
+}

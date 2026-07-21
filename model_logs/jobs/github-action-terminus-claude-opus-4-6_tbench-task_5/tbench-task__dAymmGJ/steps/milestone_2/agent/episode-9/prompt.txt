@@ -1,0 +1,115 @@
+New Terminal Output:
+
+root@df83404faf07:/app/build# python3 << 'PYEOF'
+> import json, math
+lt[k], Ft), mat_inv(P_pred_k1))
+        diff_x = [x_smooth[k+1][0]-x_pred_k1[0], x_smooth[k+1][1]-x_pred_k1[1]]
+        cx = mv(C_k, diff_x)
+        x_smooth[k] = [x_filt[k][0]+cx[0], x_filt[k][1]+cx[1]]
+        diff_P = mat_sub(P_smooth[k+1], P_pred_k1)
+        Ct = mat_T(C_k)
+        P_smooth[k] = mat_add(P_filt[k], mat_mul_2x2(mat_mul_2x2(C_k, diff_P), Ct))
+
+    return x_smooth, P_smooth
+
+for name in ['run_alpha','run_beta','run_gamma','run_delta']:
+    cache = json.load(open(f'/app/data/cache/{name}.json'))
+    smooth = json.load(open(f'/app/data/smooth/{name}.json'))
+    x_s, P_s = run_rts(cache)
+    ts = smooth['timesteps']
+    max_err = 0
+    for k in range(len(ts)):
+        errs = [
+            abs(ts[k]['position'] - round(x_s[k][0],6)),
+            abs(ts[k]['velocity'] - round(x_s[k][1],6)),
+            abs(ts[k]['position_std'] - round(math.sqrt(P_s[k][0][0]),6)),
+            abs(ts[k]['velocity_std'] - round(math.sqrt(P_s[k][1][1]),6)),
+        ]
+        max_err = max(max_err, max(errs))
+    >
+> def mat_mul_2x2(A, B):
+>     return [[A[0][0]*B[0][0]+A[0][1]*B[1][0], A[0][0]*B[0][1]+A[0][1]*B[1][1]],
+>             [A[1][0]*B[0][0]+A[1][1]*B[1][0], A[1][0]*B[0][1]+A[1][1]*B[1][1]]]
+>
+> def mat_add(A, B):
+>     return [[A[0][0]+B[0][0], A[0][1]+B[0][1]], [A[1][0]+B[1][0], A[1][1]+B[1][1]]]
+>
+> def mat_sub(A, B):
+>     return [[A[0][0]-B[0][0], A[0][1]-B[0][1]], [A[1][0]-B[1][0], A[1][1]-B[1][1]]]
+>
+> def mat_T(A):
+>     return [[A[0][0], A[1][0]], [A[0][1], A[1][1]]]
+>
+> def mat_inv(A):
+>     det = A[0][0]*A[1][1] - A[0][1]*A[1][0]
+>     return [[A[1][1]/det, -A[0][1]/det], [-A[1][0]/det, A[0][0]/det]]
+>
+> def mv(A, v):
+>     return [A[0][0]*v[0]+A[0][1]*v[1], A[1][0]*v[0]+A[1][1]*v[1]]
+>
+> def run_rts(cache):
+>     meta = cache['meta']
+>     dt = meta['dt']; q = meta['q_process']; R = meta['r_measurement']
+>     N = meta['n_timesteps']; y = cache['series']['y']
+>     F = [[1,dt],[0,1]]
+>     Ft = mat_T(F)
+>     Q = [[q*dt**4/4, q*dt**3/2],[q*dt**3/2, q*dt**2]]
+>     x0 = [meta['x0_position'], meta['x0_velocity']]
+>     P0 = [[meta['p0_position_variance'],0],[0,meta['p0_velocity_variance']]]
+>
+>     x_filt = [None]*N; P_filt = [None]*N
+>     x_cur = x0; P_cur = P0
+>
+>     for k in range(N):
+>         if k == 0:
+>             x_pred = x_cur; P_pred = P_cur
+>         else:
+>             x_pred = mv(F, x_cur)
+>             P_pred = mat_add(mat_mul_2x2(mat_mul_2x2(F, P_cur), Ft), Q)
+>
+>         S = P_pred[0][0] + R
+>         K = [P_pred[0][0]/S, P_pred[1][0]/S]
+>         innov = y[k] - x_pred[0]
+>         x_cur = [x_pred[0]+K[0]*innov, x_pred[1]+K[1]*innov]
+>         KH = [[K[0],0],[K[1],0]]
+>         I_KH = [[1-KH[0][0],-KH[0][1]],[-KH[1][0],1-KH[1][1]]]
+>         P_cur = mat_mul_2x2(I_KH, P_pred)
+>         x_filt[k] = x_cur; P_filt[k] = P_cur
+>
+>     x_smooth = [None]*N; P_smooth = [None]*N
+>     x_smooth[N-1] = x_filt[N-1]; P_smooth[N-1] = P_filt[N-1]
+>
+>     for k in range(N-2, -1, -1):
+>         x_pred_k1 = mv(F, x_filt[k])
+>         P_pred_k1 = mat_add(mat_mul_2x2(mat_mul_2x2(F, P_filt[k]), Ft), Q)
+>         C_k = mat_mul_2x2(mat_mul_2x2(P_filt[k], Ft), mat_inv(P_pred_k1))
+>         diff_x = [x_smooth[k+1][0]-x_pred_k1[0], x_smooth[k+1][1]-x_pred_k1[1]]
+>         cx = mv(C_k, diff_x)
+>         x_smooth[k] = [x_filt[k][0]+cx[0], x_filt[k][1]+cx[1]]
+>         diff_P = mat_sub(P_smooth[k+1], P_pred_k1)
+>         Ct = mat_T(C_k)
+>         P_smooth[k] = mat_add(P_filt[k], mat_mul_2x2(mat_mul_2x2(C_k, diff_P), Ct))
+>
+>     return x_smooth, P_smooth
+>
+> for name in ['run_alpha','run_beta','run_gamma','run_delta']:
+>     cache = json.load(open(f'/app/data/cache/{name}.json'))
+>     smooth = json.load(open(f'/app/data/smooth/{name}.json'))
+>     x_s, P_s = run_rts(cache)
+>     ts = smooth['timesteps']
+>     max_err = 0
+>     for k in range(len(ts)):
+>         errs = [
+>             abs(ts[k]['position'] - round(x_s[k][0],6)),
+>             abs(ts[k]['velocity'] - round(x_s[k][1],6)),
+>             abs(ts[k]['position_std'] - round(math.sqrt(P_s[k][0][0]),6)),
+>             abs(ts[k]['velocity_std'] - round(math.sqrt(P_s[k][1][1]),6)),
+>         ]
+>         max_err = max(max_err, max(errs))
+>     print(f'{name}: max_err={max_err:.2e}')
+> PYEOF
+run_alpha: max_err=0.00e+00
+run_beta: max_err=0.00e+00
+run_gamma: max_err=0.00e+00
+run_delta: max_err=0.00e+00
+root@df83404faf07:/app/build#

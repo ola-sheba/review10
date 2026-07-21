@@ -1,0 +1,59 @@
+{
+  "analysis": "Repo already has fetch/http/util implementations and the binary builds. `kalman_analyzer --help` shows the `fetch` subcommand exists, but we haven't validated it meets the milestone requirements (API calls, cache file formats, manifest fields, directory hygiene, exit codes, reproducible snapshots). Next we should inspect existing fetch implementation and related headers, then run fetch against the live API and verify output matches the spec. If gaps exist, modify /app/src/fetch.cpp and possibly util/http helpers, then rebuild and re-test.",
+  "plan": "1) Read `/app/include/kalman_analyzer/fetch.hpp`, `/app/src/fetch.cpp`, and helper modules (`http.*`, `util.*`) to understand current behavior. 2) Run the Flask API health and list endpoints via curl to see live data. 3) Run `kalman_analyzer fetch` into `/app/data/cache` after deleting any existing cache, then inspect directory hygiene and JSON structure (manifest + per-run). 4) If issues: implement/adjust: single shared UTC timestamp, clean output dir on success, ensure exact JSON bodies for meta/series, lexicographically sorted run_ids, correct manifest fields, and exit codes. 5) Rebuild and re-run fetch; finally, compare a cached run’s meta/series with live API response.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,200p' /app/include/kalman_analyzer/fetch.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/fetch.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/include/kalman_analyzer/http.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/http.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,300p' /app/src/util.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "curl -sS http://127.0.0.1:5000/healthz && echo\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "curl -sS http://127.0.0.1:5000/api/v1/experiments | python3 -m json.tool | head -n 80\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "rm -rf /app/data/cache && mkdir -p /app/data/cache\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "/app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache; echo \"exit_code=$?\"\n",
+      "duration": 3.0
+    },
+    {
+      "keystrokes": "ls -la /app/data/cache\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat /app/data/cache/manifest.json | python3 -m json.tool | head -n 120\n",
+      "duration": 0.5
+    },
+    {
+      "keystrokes": "python3 - <<'PY'\nimport json,glob\nm=json.load(open('/app/data/cache/manifest.json'))\nprint('run_count',m.get('run_count'))\nprint('run_ids',m.get('run_ids'))\nprint('fetched_at_utc',m.get('fetched_at_utc'))\nfiles=sorted([f for f in glob.glob('/app/data/cache/*.json') if not f.endswith('manifest.json')])\nprint('per_run_files',len(files))\nif files:\n  r=json.load(open(files[0]))\n  print('sample_file',files[0])\n  print('keys',sorted(r.keys()))\nPY\n",
+      "duration": 0.5
+    }
+  ],
+  "task_complete": false
+}

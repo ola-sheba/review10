@@ -1,0 +1,49 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+root@87f7bb3648cf:/app/build# echo "Exit code: $?"
+Exit code: 0
+root@87f7bb3648cf:/app/build# ls /app/data/smooth/
+run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@87f7bb3648cf:/app/build# cat /app/data/smooth/run_alpha.json | head -40
+{
+  "run_id": "run_alpha",
+  "sample_rate_hz": 10.0,
+  "timesteps": [
+    {
+      "position": -0.117853,
+      "position_std": 0.158384,
+      "t": 0.0,
+      "velocity": 0.26764,
+      "velocity_std": 0.076107,
+      "y": -0.085245
+    },
+    {
+      "position": -0.091084,
+      "position_std": 0.153112,
+      "t": 0.1,
+      "velocity": 0.26774,
+      "velocity_std": 0.074849,
+      "y": -0.087291
+    },
+    {
+      "position": -0.064305,
+      "position_std": 0.148024,
+      "t": 0.2,
+      "velocity": 0.267844,
+      "velocity_std": 0.07358,
+      "y": -0.035855
+    },
+    {
+      "position": -0.037515,
+      "position_std": 0.143125,
+      "t": 0.3,
+      "velocity": 0.267954,
+      "velocity_std": 0.072304,
+      "y": 0.460299
+    },
+    {
+      "position": -0.010713,
+      "position_std": 0.138421,
+      "t": 0.4,
+root@87f7bb3648cf:/app/build#

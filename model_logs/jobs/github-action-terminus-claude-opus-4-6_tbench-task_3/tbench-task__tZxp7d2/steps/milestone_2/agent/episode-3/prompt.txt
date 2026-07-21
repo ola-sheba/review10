@@ -1,0 +1,43 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app# cat /app/third_party/nlohmann/json.hpp | head -5
+//     __ _____ _____ _____
+//  __|  |   __|     |   | |  JSON for Modern C++
+// |  |  |__   |  |  | | | |  version 3.11.3
+// |_____|_____|_____|_|___|  https://github.com/nlohmann/json
+//
+cat: write error: Broken pipe
+root@87f7bb3648cf:/app# ls /app/third_party/
+nlohmann
+root@87f7bb3648cf:/app# cat /app/src/fetch.cpp | head -30
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/http.hpp"
+#include "kalman_analyzer/util.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+using json = nlohmann::json;
+
+namespace kalman_analyzer {
+
+int run_fetch(const std::string &base_url, const std::string &out_dir) {
+    try {
+        // Create output directory
+        fs::create_directories(out_dir);
+
+        // 1. Fetch experiments list
+        std::string experiments_body = http_get(base_url + "/api/v1/experiments");
+        json experiments = json::parse(experiments_body);
+
+        std::string api_version = experiments["api_version"].get<std::string>();
+        int seed = experiments["seed"].get<int>();
+root@87f7bb3648cf:/app#

@@ -1,0 +1,57 @@
+Looking in links: /opt/verifier-wheels
+Requirement already satisfied: pytest==8.4.1 in /usr/local/lib/python3.13/site-packages (8.4.1)
+Requirement already satisfied: pytest-json-ctrf==0.3.5 in /usr/local/lib/python3.13/site-packages (0.3.5)
+Requirement already satisfied: iniconfig>=1 in /usr/local/lib/python3.13/site-packages (from pytest==8.4.1) (2.3.0)
+Requirement already satisfied: packaging>=20 in /usr/local/lib/python3.13/site-packages (from pytest==8.4.1) (26.2)
+Requirement already satisfied: pluggy<2,>=1.5 in /usr/local/lib/python3.13/site-packages (from pytest==8.4.1) (1.6.0)
+Requirement already satisfied: pygments>=2.7.2 in /usr/local/lib/python3.13/site-packages (from pytest==8.4.1) (2.20.0)
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+============================= test session starts ==============================
+platform linux -- Python 3.13.13, pytest-8.4.1, pluggy-1.6.0
+cachedir: /tmp/pytest_cache
+rootdir: /tests
+plugins: json-ctrf-0.3.5
+collected 4 items
+
+../tests/test_m2.py .F..                                                 [100%]
+
+=================================== FAILURES ===================================
+___________________ test_m2_smoothed_states_match_reference ____________________
+
+    def test_m2_smoothed_states_match_reference() -> None:
+        """All smoothed state fields must match the reference RTS implementation."""
+        assert _run_smooth().returncode == 0
+        for rid in list_run_ids():
+            cache = json.loads((CACHE / f"{rid}.json").read_text(encoding="utf-8"))
+            got = json.loads((SMOOTH / f"{rid}.json").read_text(encoding="utf-8"))
+            ref_steps = rts_smooth(cache["meta"], cache["series"]["t"], cache["series"]["y"])
+            assert got["run_id"] == rid
+            assert len(got["timesteps"]) == len(ref_steps)
+            for g, r in zip(got["timesteps"], ref_steps, strict=True):
+                for key in ("position", "velocity", "position_std", "velocity_std"):
+>                   _tol_close(float(g[key]), float(r[key]))
+
+/tests/test_m2.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+a = -0.117853, b = -0.059426
+
+    def _tol_close(a: float, b: float) -> None:
+        if abs(a) < 1e-4 and abs(b) < 1e-4:
+            assert a == pytest.approx(b, abs=ATOL)
+        else:
+>           assert a == pytest.approx(b, rel=RTOL, abs=ATOL)
+E           assert -0.117853 == -0.059426 ± 5.9e-06
+E             
+E             comparison failed
+E             Obtained: -0.117853
+E             Expected: -0.059426 ± 5.9e-06
+
+/tests/test_m2.py:23: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED ../tests/test_m2.py::test_m2_smooth_exits_zero_and_writes_outputs
+PASSED ../tests/test_m2.py::test_m2_smooth_passthrough_fields_match_cache
+PASSED ../tests/test_m2.py::test_m2_fetch_still_passes
+FAILED ../tests/test_m2.py::test_m2_smoothed_states_match_reference - assert ...
+========================= 1 failed, 3 passed in 0.15s ==========================

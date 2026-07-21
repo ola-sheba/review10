@@ -1,0 +1,141 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app# find /app -type f | head -50
+/app/CMakeLists.txt
+/app/build/CMakeCache.txt
+/app/build/CMakeFiles/3.25.1/CMakeCXXCompiler.cmake
+/app/build/CMakeFiles/3.25.1/CMakeDetermineCompilerABI_CXX.bin
+/app/build/CMakeFiles/3.25.1/CMakeSystem.cmake
+/app/build/CMakeFiles/3.25.1/CompilerIdCXX/CMakeCXXCompilerId.cpp
+/app/build/CMakeFiles/3.25.1/CompilerIdCXX/a.out
+/app/build/CMakeFiles/CMakeDirectoryInformation.cmake
+/app/build/CMakeFiles/CMakeOutput.log
+/app/build/CMakeFiles/Makefile.cmake
+/app/build/CMakeFiles/Makefile2
+/app/build/CMakeFiles/TargetDirectories.txt
+/app/build/CMakeFiles/cmake.check_cache
+/app/build/CMakeFiles/kalman_analyzer.dir/DependInfo.cmake
+/app/build/CMakeFiles/kalman_analyzer.dir/build.make
+/app/build/CMakeFiles/kalman_analyzer.dir/cmake_clean.cmake
+/app/build/CMakeFiles/kalman_analyzer.dir/compiler_depend.make
+/app/build/CMakeFiles/kalman_analyzer.dir/compiler_depend.ts
+/app/build/CMakeFiles/kalman_analyzer.dir/depend.make
+/app/build/CMakeFiles/kalman_analyzer.dir/flags.make
+/app/build/CMakeFiles/kalman_analyzer.dir/link.txt
+/app/build/CMakeFiles/kalman_analyzer.dir/progress.make
+/app/build/CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/http.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/http.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/kalman.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/kalman.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/main.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/main.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/report.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/util.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/src/util.cpp.o.d
+/app/build/CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+/app/build/CMakeFiles/kalman_analyzer.dir/compiler_depend.internal
+/app/build/CMakeFiles/progress.marks
+/app/build/Makefile
+/app/build/cmake_install.cmake
+/app/build/kalman_analyzer
+/app/config/build_options.txt
+/app/config/http_defaults.txt
+/app/data/README.md
+/app/data/cache/run_alpha.json
+/app/data/cache/run_beta.json
+/app/data/cache/run_delta.json
+/app/data/cache/run_gamma.json
+/app/data/cache/manifest.json
+/app/data/ref_cache_m1/run_alpha.json
+root@87f7bb3648cf:/app# cat /app/CMakeLists.txt
+cmake_minimum_required(VERSION 3.16)
+project(kalman_analyzer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(CURL REQUIRED)
+
+add_executable(kalman_analyzer
+    src/main.cpp
+    src/http.cpp
+    src/fetch.cpp
+    src/kalman.cpp
+    src/smooth.cpp
+    src/report.cpp
+    src/util.cpp
+)
+
+target_include_directories(kalman_analyzer PRIVATE include third_party)
+target_link_libraries(kalman_analyzer PRIVATE CURL::libcurl)
+root@87f7bb3648cf:/app# cat /app/src/main.cpp
+#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+        << "Usage:\n"
+        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+}
+
+std::string flag_value(int argc, char **argv, const std::string &flag) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (flag == argv[i]) {
+            return argv[i + 1];
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        usage();
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "fetch") {
+        const auto base = flag_value(argc, argv, "--base-url");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (base.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_fetch(base, out);
+    }
+    if (cmd == "smooth") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (cache.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_smooth(cache, out);
+    }
+    if (cmd == "report") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+root@87f7bb3648cf:/app#

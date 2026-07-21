@@ -1,0 +1,7 @@
+New Terminal Output:
+
+root@df83404faf07:/app/build# cd /app/build && make 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@df83404faf07:/app/build#

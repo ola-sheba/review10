@@ -1,0 +1,13 @@
+{
+  "run_id": "run_gamma",
+  "label": "vibration_gamma",
+  "sample_rate_hz": 20.0,
+  "dt": 0.05,
+  "q_process": 0.01,
+  "r_measurement": 0.2,
+  "x0_position": -1.0,
+  "x0_velocity": 0.08,
+  "p0_position_variance": 0.8,
+  "p0_velocity_variance": 0.2,
+  "n_timesteps": 60
+}

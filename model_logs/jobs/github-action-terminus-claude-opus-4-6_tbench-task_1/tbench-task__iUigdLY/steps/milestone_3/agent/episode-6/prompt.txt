@@ -1,0 +1,41 @@
+Current Terminal Screen:
+>
+>     json summary;
+>     summary["total_runs"] = total_runs;
+>     summary["runs_with_anomalies"] = runs_with_anomalies;
+>     summary["total_anomaly_points"] = total_anomaly_points;
+>     summary["worst_run_id"] = worst_run_id;
+>
+>     json report;
+>     report["generated_at_utc"] = utc_now_iso();
+>     report["runs"] = runs_arr;
+>     report["summary"] = summary;
+>
+>     // Ensure output directory exists
+>     fs::path out_p(out_path);
+>     if (out_p.has_parent_path()) {
+>         fs::create_directories(out_p.parent_path());
+>     }
+>
+>     std::ofstream out_file(out_path);
+>     if (!out_file.is_open()) {
+>         std::cerr << "Cannot open output file: " << out_path << "\n";
+>         return 1;
+>     }
+>     out_file << report.dump(2) << "\n";
+>     out_file.close();
+>
+>     return 0;
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@63ebf5789227:/app/build# cd /app/build && cmake .. -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -5
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@63ebf5789227:/app/build# make -j$(nproc) 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@63ebf5789227:/app/build#

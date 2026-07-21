@@ -1,0 +1,47 @@
+{
+    "results": {
+        "tool": {
+            "name": "pytest",
+            "version": "8.4.1"
+        },
+        "summary": {
+            "tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "pending": 0,
+            "other": 0,
+            "start": 1779796014.763526,
+            "stop": 1779796014.9207904
+        },
+        "tests": [
+            {
+                "name": "test_m3.py::test_m3_report_exits_zero_and_writes_schema",
+                "status": "passed",
+                "duration": 0.03587600899993504,
+                "start": 1779796014.791944,
+                "stop": 1779796014.8281994,
+                "retries": 0,
+                "file_path": "test_m3.py"
+            },
+            {
+                "name": "test_m3.py::test_m3_report_matches_reference",
+                "status": "passed",
+                "duration": 0.035800618000052964,
+                "start": 1779796014.828502,
+                "stop": 1779796014.8645906,
+                "retries": 0,
+                "file_path": "test_m3.py"
+            },
+            {
+                "name": "test_m3.py::test_m3_prior_milestones_still_pass",
+                "status": "passed",
+                "duration": 0.05550861899996562,
+                "start": 1779796014.864821,
+                "stop": 1779796014.920581,
+                "retries": 0,
+                "file_path": "test_m3.py"
+            }
+        ]
+    }
+}

@@ -1,0 +1,35 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app/build# cat /app/include/kalman_analyzer/kalman.hpp
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+struct Meta {
+    std::string run_id;
+    double sample_rate_hz{};
+    double dt{};
+    double q_process{};
+    double r_measurement{};
+    double x0_position{};
+    double x0_velocity{};
+    double p0_position_variance{};
+    double p0_velocity_variance{};
+    int n_timesteps{};
+};
+
+Meta meta_from_json(const nlohmann::json &meta);
+
+}  // namespace kalman_analyzer
+root@87f7bb3648cf:/app/build# cat /app/data/cache/run_alpha.json | python3 -c "import sys,json; d=json.load(sys.stdin); print('y len:', len(d['series']['y']));
+print('t len:', len(d['series']['t']))"
+y len: 60
+t len: 60
+root@87f7bb3648cf:/app/build# cat /app/data/smooth/run_alpha.json | python3 -c "import sys,json; d=json.load(sys.stdin); print('timesteps len:', len(d['timestep
+s'])); print('first:', d['timesteps'][0])"
+timesteps len: 60
+first: {'position': -0.117853, 'position_std': 0.158384, 't': 0.0, 'velocity': 0.26764, 'velocity_std': 0.076107, 'y': -0.085245}
+root@87f7bb3648cf:/app/build#

@@ -1,0 +1,116 @@
+New Terminal Output:
+
+root@affc6b86fa32:/app# cat > /app/src/fetch.cpp << 'EOF'
+> #include "kalman_analyzer/fetch.hpp"
+> #include "kalman_analyzer/http.hpp"
+> #include "kalman_analyzer/util.hpp"
+>
+> #include <nlohmann/json.hpp>
+> #include <algorithm>
+> #include <filesystem>
+> #include <fstream>
+> #include <iostream>
+> #include <set>
+> #include <string>
+> #include <vector>
+>
+> namespace fs = std::filesystem;
+> using json = nlohmann::json;
+>
+> namespace kalman_analyzer {
+>
+> int run_fetch(const std::string &base_url, const std::string &out_dir) {
+>     try {
+>         // 1. Get experiments list
+>         std::string experiments_body = http_get(base_url + "/api/v1/experiments");
+>         json experiments = json::parse(experiments_body);
+>
+>         std::string api_version = experiments.at("api_version").get<std::string>();
+>         int seed = experiments.at("seed").get<int>();
+>         json runs = experiments.at("runs");
+>
+>         // Collect run_ids
+>         std::vector<std::string> run_ids;
+>         for (const auto &run : runs) {
+>             run_ids.push_back(run.at("run_id").get<std::string>());
+>         }
+>         std::sort(run_ids.begin(), run_ids.end());
+>
+>         // Get a single timestamp for all files
+>         std::string fetched_at = utc_now_iso();
+>
+>         // Create output directory
+>         fs::create_directories(out_dir);
+>
+>         // Track expected files
+>         std::set<std::string> expected_files;
+>         expected_files.insert("manifest.json");
+>
+>         // 2. For each run, fetch meta and series, write cache file
+>         for (const auto &run_id : run_ids) {
+>             std::string meta_body = http_get(base_url + "/api/v1/experiments/" + run_id + "/meta");
+>             std::string series_body = http_get(base_url + "/api/v1/experiments/" + run_id + "/series");
+>
+>             json meta = json::parse(meta_body);
+>             json series = json::parse(series_body);
+>
+>             json cache_entry;
+>             cache_entry["run_id"] = run_id;
+>             cache_entry["meta"] = meta;
+>             cache_entry["series"] = series;
+>             cache_entry["fetched_at_utc"] = fetched_at;
+>
+>             std::string filename = run_id + ".json";
+>             expected_files.insert(filename);
+>
+>             std::ofstream ofs(fs::path(out_dir) / filename);
+>             if (!ofs) {
+>                 std::cerr << "Failed to write " << filename << std::endl;
+>                 return 1;
+>             }
+>             ofs << cache_entry.dump(2) << std::endl;
+>             ofs.close();
+>         }
+>
+>         // 3. Write manifest.json
+>         json manifest;
+>         manifest["fetched_at_utc"] = fetched_at;
+>         manifest["api_version"] = api_version;
+>         manifest["seed"] = seed;
+>         manifest["run_count"] = static_cast<int>(run_ids.size());
+>         manifest["run_ids"] = run_ids;
+>
+>         std::ofstream mofs(fs::path(out_dir) / "manifest.json");
+>         if (!mofs) {
+>             std::cerr << "Failed to write manifest.json" << std::endl;
+>             return 1;
+>         }
+>         mofs << manifest.dump(2) << std::endl;
+>         mofs.close();
+>
+>         // 4. Clean up any extra files in the output directory
+>         for (const auto &entry : fs::directory_iterator(out_dir)) {
+>             std::string name = entry.path().filename().string();
+>             if (expected_files.find(name) == expected_files.end()) {
+>                 fs::remove_all(entry.path());
+>             }
+>         }
+>
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "fetch error: " << e.what() << std::endl;
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@affc6b86fa32:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -5
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@affc6b86fa32:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)" 2>&1
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@affc6b86fa32:/app#

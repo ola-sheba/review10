@@ -1,0 +1,263 @@
+New Terminal Output:
+
+root@b2f19744462c:/app# apply_patch<<'PATCH'
+> *** Begin Patch
+
++
++static void write_json_file(const std::filesystem::path &p, const nlohmann::json &j) {
++    std::ofstream out(p);
++    if (!out) {
++        throw std::runtime_error("failed to write: " + p.string());
++    }
++    out << j.dump(2) << "\n";
++}
++
++}  // namespace
++
++int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
++    namespace fs = std::filesystem;
++    fs::create_directories(out_dir);
++
++    int failures = 0;
++
++    for (const auto &ent : fs::directory_iterator(cache_dir)) {
++        if (!ent.is_regular_file()) {
++            continue;
++        }
++        const auto name = ent.path().filename().string();
++        if (!(name.rfind("run_", 0) == 0 && ent.path().extension() == ".json")) {
++            continue;  // skip manifest.json and anything else
++        }
++
++        try {
++            const auto j = read_json_file(ent.path());
++            const Meta meta = meta_from_json(j.at("meta"));
++
++            const auto &series = j.at("series");
++            const auto &jt = series.at> *** Update File: /app/src/smooth.cpp
+> @@
+>  #include "kalman_analyzer/smooth.hpp"
+> +
+> +#include "kalman_analyzer/kalman.hpp"
+> +#include "kalman_analyzer/util.hpp"
+>
+> +#include <cmath>
+> +#include <filesystem>
+> +#include <fstream>
+>  #include <iostream>
+> +
+> +#include <nlohmann/json.hpp>
+>
+>  namespace kalman_analyzer {
+>
+> -int run_smooth(const std::string &, const std::string &) {
+> -    std::cerr << "smooth not implemented\n";
+> -    return 1;
+> +namespace {
+> +
+> +struct Vec2 {
+> +    double v0{};
+> +    double v1{};
+> +};
+> +
+> +struct Mat2 {
+> +    // Row-major: [ a b ; c d ]
+> +    double a{};
+> +    double b{};
+> +    double c{};
+> +    double d{};
+> +};
+> +
+> +static inline Vec2 add(const Vec2 &x, const Vec2 &y) { return {x.v0 + y.v0, x.v1 + y.v1}; }
+> +static inline Vec2 sub(const Vec2 &x, const Vec2 &y) { return {x.v0 - y.v0, x.v1 - y.v1}; }
+> +
+> +static inline Mat2 add(const Mat2 &A, const Mat2 &B) {
+> +    return {A.a + B.a, A.b + B.b, A.c + B.c, A.d + B.d};
+> +}
+> +static inline Mat2 sub(const Mat2 &A, const Mat2 &B) {
+> +    return {A.a - B.a, A.b - B.b, A.c - B.c, A.d - B.d};
+> +}
+> +
+> +static inline Vec2 mul(const Mat2 &A, const Vec2 &x) {
+> +    return {A.a * x.v0 + A.b * x.v1, A.c * x.v0 + A.d * x.v1};
+> +}
+> +static inline Mat2 mul(const Mat2 &A, const Mat2 &B) {
+> +    return {
+> +        A.a * B.a + A.b * B.c,
+> +        A.a * B.b + A.b * B.d,
+> +        A.c * B.a + A.d * B.c,
+> +        A.c * B.b + A.d * B.d,
+> +    };
+> +}
+> +static inline Mat2 transpose(const Mat2 &A) { return {A.a, A.c, A.b, A.d}; }
+> +
+> +static inline Mat2 inv(const Mat2 &A) {
+> +    const double det = A.a * A.d - A.b * A.c;
+> +    // Assume det != 0 for well-posed covariance.
+> +    return {A.d / det, -A.b / det, -A.c / det, A.a / det};
+> +}
+> +
+> +static inline Mat2 mul_scalar(const Mat2 &A, double s) { return {A.a * s, A.b * s, A.c * s, A.d * s}; }
+> +
+> +static nlohmann::json read_json_file(const std::filesystem::path &p) {
+> +    std::ifstream in(p);
+> +    if (!in) {
+> +        throw std::runtime_error("failed to open: " + p.string());
+> +    }
+> +    nlohmann::json j;
+> +    in >> j;
+> +    return j;
+> +}
+> +
+> +static void write_json_file(const std::filesystem::path &p, const nlohmann::json &j) {
+> +    std::ofstream out(p);
+> +    if (!out) {
+> +        throw std::runtime_error("failed to write: " + p.string());
+> +    }
+> +    out << j.dump(2) << "\n";
+> +}
+> +
+> +}  // namespace
+> +
+> +int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+> +    namespace fs = std::filesystem;
+> +    fs::create_directories(out_dir);
+> +
+> +    int failures = 0;
+> +
+> +    for (const auto &ent : fs::directory_iterator(cache_dir)) {
+> +        if (!ent.is_regular_file()) {
+> +            continue;
+> +        }
+> +        const auto name = ent.path().filename().string();
+> +        if (!(name.rfind("run_", 0) == 0 && ent.path().extension() == ".json")) {
+> +            continue;  // skip manifest.json and anything else
+> +        }
+> +
+> +        try {
+> +            const auto j = read_json_file(ent.path());
+> +            const Meta meta = meta_from_json(j.at("meta"));
+> +
+> +            const auto &series = j.at("series");
+> +            const auto &jt = series.at("t");
+> +            const auto &jy = series.at("y");
+> +            const int n = meta.n_timesteps;
+> +            if (!jt.is_array() || !jy.is_array() || static_cast<int>(jt.size()) != n ||
+> +                static_cast<int>(jy.size()) != n) {
+> +                throw std::runtime_error("series length mismatch for " + meta.run_id);
+> +            }
+> +
+> +            // Model matrices
+> +            const double dt = meta.dt;
+> +            const Mat2 F{1.0, dt, 0.0, 1.0};
+> +            const Mat2 Ft = transpose(F);
+> +            // H = [1 0]
+> +            const double q = meta.q_process;
+> +            const double dt2 = dt * dt;
+> +            const double dt3 = dt2 * dt;
+> +            const double dt4 = dt2 * dt2;
+> +            const Mat2 Q = mul_scalar(Mat2{dt4 / 4.0, dt3 / 2.0, dt3 / 2.0, dt2}, q);
+> +            const double R = meta.r_measurement;
+> +
+> +            // Storage
+> +            std::vector<Vec2> x_filt(n), x_pred(n);
+> +            std::vector<Mat2> P_filt(n), P_pred(n);
+> +
+> +            // Init
+> +            Vec2 x{meta.x0_position, meta.x0_velocity};
+> +            Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
+> +
+> +            for (int k = 0; k < n; ++k) {
+> +                // Predict
+> +                Vec2 xk_pred = mul(F, x);
+> +                Mat2 Pk_pred = add(mul(mul(F, P), Ft), Q);
+> +
+> +                // Update with scalar measurement y
+> +                const double y = jy.at(k).get<double>();
+> +                const double yhat = xk_pred.v0;  // H * x
+> +                const double innov = y - yhat;
+> +                const double S = Pk_pred.a + R;  // HPH' + R, with H=[1 0]
+> +                const Vec2 K{Pk_pred.a / S, Pk_pred.c / S};  // P H' / S
+> +
+> +                Vec2 xk_filt{xk_pred.v0 + K.v0 * innov, xk_pred.v1 + K.v1 * innov};
+> +
+> +                // P = (I - K H) P, with H=[1 0]
+> +                // (I-KH) = [1-K0, 0; -K1, 1]
+> +                Mat2 IKH{1.0 - K.v0, 0.0, -K.v1, 1.0};
+> +                Mat2 Pk_filt = mul(IKH, Pk_pred);
+> +
+> +                x_pred[k] = xk_pred;
+> +                P_pred[k] = Pk_pred;
+> +                x_filt[k] = xk_filt;
+> +                P_filt[k] = Pk_filt;
+> +
+> +                x = xk_filt;
+> +                P = Pk_filt;
+> +            }
+> +
+> +            // RTS smoother
+> +            std::vector<Vec2> x_smooth = x_filt;
+> +            std::vector<Mat2> P_smooth = P_filt;
+> +
+> +            for (int k = n - 2; k >= 0; --k) {
+> +                // Need P_{k+1|k} and x_{k+1|k}; our arrays store these at index k+1.
+> +                const Mat2 Pkp1_pred = P_pred[k + 1];
+> +                const Vec2 xkp1_pred = x_pred[k + 1];
+> +
+> +                const Mat2 Ck = mul(mul(P_filt[k], Ft), inv(Pkp1_pred));
+> +                const Vec2 dx = sub(x_smooth[k + 1], xkp1_pred);
+> +                x_smooth[k] = add(x_filt[k], mul(Ck, dx));
+> +
+> +                const Mat2 Pdiff = sub(P_smooth[k + 1], Pkp1_pred);
+> +                P_smooth[k] = add(P_filt[k], mul(mul(Ck, Pdiff), transpose(Ck)));
+> +            }
+> +
+> +            // Output
+> +            nlohmann::json out;
+> +            out["run_id"] = meta.run_id;
+> +            out["sample_rate_hz"] = round6(meta.sample_rate_hz);
+> +            out["timesteps"] = nlohmann::json::array();
+> +
+> +            for (int k = 0; k < n; ++k) {
+> +                const double pos = x_smooth[k].v0;
+> +                const double vel = x_smooth[k].v1;
+> +                const double pos_std = std::sqrt(std::max(0.0, P_smooth[k].a));
+> +                const double vel_std = std::sqrt(std::max(0.0, P_smooth[k].d));
+> +
+> +                nlohmann::json step;
+> +                step["t"] = jt.at(k);
+> +                step["y"] = jy.at(k);
+> +                step["position"] = pos;
+> +                step["velocity"] = vel;
+> +                step["position_std"] = pos_std;
+> +                step["velocity_std"] = vel_std;
+> +                out["timesteps"].push_back(step);
+> +            }
+> +
+> +            const auto out_path = fs::path(out_dir) / (meta.run_id + ".json");
+> +            write_json_file(out_path, round_json6(out));
+> +        } catch (const std::exception &e) {
+> +            std::cerr << "smooth: failed for " << name << ": " << e.what() << "\n";
+> +            failures += 1;
+> +        }
+> +    }
+> +
+> +    return failures == 0 ? 0 : 1;
+>  }
+>
+>  }  // namespace kalman_analyzer
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@b2f19744462c:/app# cmake --build /app/build -j"$(nproc)"
+[100%] Built target kalman_analyzer
+root@b2f19744462c:/app# rm -rf /app/data/smooth && mkdir -p /app/data/smooth
+root@b2f19744462c:/app# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+smooth not implemented
+root@b2f19744462c:/app# ls -la /app/data/smooth
+total 0
+drwxr-xr-x 2 root root  6 May 26 11:39 .
+drwxrwxrwx 5 root root 70 May 26 11:39 ..
+root@b2f19744462c:/app# head -n 40 /app/data/smooth/run_alpha.json
+head: cannot open '/app/data/smooth/run_alpha.json' for reading: No such file or directory
+root@b2f19744462c:/app#

@@ -1,0 +1,185 @@
+New Terminal Output:
+
+root@c9852f753c14:/app# cat > /app/src/fetch.cpp <<'EOF'
+path / "manifest.json", manifest> #include "kalman_analyzer/fetch.hpp"
+>
+> #include "kalman_analyzer/http.hpp"
+> #include "kalman_analyzer/util.hpp"
+>
+> #include <algorithm>
+> #include <filesystem>
+> #include <fstream>
+> #include <iostream>
+> #include <stdexcept>
+> #include <string>
+> #include <vector>
+>
+> #include <nlohmann/json.hpp>
+>
+> namespace kalman_analyzer {
+> namespace {
+>
+> std::string join_url(const std::string &base, const std::string &path) {
+>     if (base.empty()) return path;
+>     if (!path.empty() && path[0] == '/') {
+>         if (!base.empty() && base.back() == '/') return base.substr(0, base.size() - 1) + path;
+>         return base + path;
+>     }
+>     if (!base.empty() && base.back() == '/') return base + path;
+>     return base + "/" + path;
+> }
+>
+> void write_text_file(const std::filesystem::path &path, const std::string &body) {
+>     std::ofstream out(path, std::ios::binary);
+>     if (!out) {
+>         throw std::runtime_error("failed to open file for write: " + path.string());
+>     }
+>     out.write(body.data(), static_cast<std::streamsize>(body.size()));
+>     if (!out) {
+>         throw std::runtime_error("failed to write file: " + path.string());
+>     }
+> }
+>
+> nlohmann::json http_get_json(const std::string &url) {
+>     const std::string body = http_get(url);
+>     return nlohmann::json::parse(body);
+> }
+>
+> }  // namespace
+>
+> int run_fetch(const std::string &base_url, const std::string &out_dir) {
+>     try {
+>         namespace fs = std::filesystem;
+>
+>         const std::string fetched_at = utc_now_iso();
+>         const fs::path out_path(out_dir);
+>         const fs::path tmp_path = out_path.string() + ".tmp_fetch";
+>
+>         // Start from a clean temp directory.
+>         std::error_code ec;
+>         fs::remove_all(tmp_path, ec);
+>         ec.clear();
+>         fs::create_directories(tmp_path, ec);
+>         if (ec) {
+>             throw std::runtime_error("failed to create temp out dir: " + tmp_path.string());
+>         }
+>
+>         // 1) enumerate runs
+>         const auto experiments_url = join_url(base_url, "/api/v1/experiments");
+>         const nlohmann::json experiments = http_get_json(experiments_url);
+>         if (!experiments.is_object() || !experiments.contains("runs") || !experiments["runs"].is_array()) {
+>             throw std::runtime_error("unexpected experiments response");
+>         }
+>
+>         const std::string api_version = experiments.value("api_version", "");
+>         if (!experiments.contains("seed")) {
+>             throw std::runtime_error("experiments response missing seed");
+>         }
+>         const int seed = experiments["seed"].get<int>();
+>
+>         std::vector<std::string> run_ids;
+>         for (const auto &run : experiments["runs"]) {
+>             if (!run.is_object() || !run.contains("run_id")) {
+>                 throw std::runtime_error("experiments.runs entry missing run_id");
+>             }
+>             run_ids.push_back(run["run_id"].get<std::string>());
+>         }
+>         std::sort(run_ids.begin(), run_ids.end());
+>
+>         // 2) fetch per-run meta and series; write cache files
+>         for (const auto &run_id : run_ids) {
+>             const auto meta_url = join_url(base_url, "/api/v1/experiments/" + run_id + "/meta");
+>             const auto series_url = join_url(base_url, "/api/v1/experiments/" + run_id + "/series");
+>
+>             const nlohmann::json meta = http_get_json(meta_url);
+>             const nlohmann::json series = http_get_json(series_url);
+>
+>             nlohmann::json cache = nlohmann::json::object();
+>             cache["run_id"] = run_id;
+>             cache["meta"] = meta;
+>             cache["series"] = series;
+>             cache["fetched_at_utc"] = fetched_at;
+>
+>             const fs::path cache_file = tmp_path / (run_id + ".json");
+>             write_text_file(cache_file, cache.dump(2) + "\n");
+>         }
+>
+>         // 3) write manifest after per-run files
+>         nlohmann::json manifest = nlohmann::json::object();
+>         manifest["fetched_at_utc"] = fetched_at;
+>         manifest["api_version"] = api_version;
+>         manifest["seed"] = seed;
+>         manifest["run_count"] = static_cast<int>(run_ids.size());
+>         manifest["run_ids"] = run_ids;
+>         write_text_file(tmp_path / "manifest.json", manifest.dump(2) + "\n");
+>
+>         // 4) replace output directory contents (hygiene)
+>         fs::remove_all(out_path, ec);
+>         ec.clear();
+>         fs::rename(tmp_path, out_path, ec);
+>         if (ec) {
+>             throw std::runtime_error("failed to move temp dir into place: " + ec.message());
+>         }
+>
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "fetch failed: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@c9852f753c14:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@c9852f753c14:/app# rm -rf /app/data/cache
+root@c9852f753c14:/app# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache
+root@c9852f753c14:/app# ls -la /app/data/cache
+total 20
+drwxr-xr-x 2 root root  114 May 26 11:39 .
+drwxrwxrwx 4 root root   50 May 26 11:39 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json, os
+> p='/app/data/cache/manifest.json'
+> print('manifest exists:', os.path.exists(p))
+> with open(p) as f:
+>   m=json.load(f)
+> print('keys:', sorted(m.keys()))
+> print('run_count:', m.get('run_count'))
+> print('run_ids:', m.get('run_ids'))
+> print('fetched_at_utc:', m.get('fetched_at_utc'))
+> PY
+manifest exists: True
+keys: ['api_version', 'fetched_at_utc', 'run_count', 'run_ids', 'seed']
+run_count: 4
+run_ids: ['run_alpha', 'run_beta', 'run_delta', 'run_gamma']
+fetched_at_utc: 2026-05-26T11:39:38Z
+root@c9852f753c14:/app# python3 - <<'PY'
+> import json, glob, os
+> m=json.load(open('/app/data/cache/manifest.json'))
+> files=sorted(os.path.basename(p) for p in glob.glob('/app/data/cache/*.json'))
+> print('json files:', files)
+> # verify hygiene: only manifest + per-run
+> expected=set(['manifest.json']+[rid+'.json' for rid in m['run_ids']])
+> print('extra:', sorted(set(files)-expected))
+> print('missing:', sorted(expected-set(files)))
+> # verify fetched_at consistency for first run
+> rid=m['run_ids'][0] if m['run_ids'] else None
+> if rid:
+>   r=json.load(open(f'/app/data/cache/{rid}.json'))
+>   print('run fetched_at matches:', r.get('fetched_at_utc')==m.get('fetched_at_utc'))
+>   print('run keys:', sorted(r.keys()))
+> PY
+json files: ['manifest.json', 'run_alpha.json', 'run_beta.json', 'run_delta.json', 'run_gamma.json']
+extra: []
+missing: []
+run fetched_at matches: True
+run keys: ['fetched_at_utc', 'meta', 'run_id', 'series']
+root@c9852f753c14:/app#

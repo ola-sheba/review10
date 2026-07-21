@@ -1,0 +1,31 @@
+{
+  "analysis": "smooth.cpp is a stub returning 1. Cache contains 4 run_*.json files plus manifest.json; each run JSON has keys fetched_at_utc, meta, run_id, series with series.t and series.y arrays of length meta.n_timesteps (60). We have meta_from_json available in kalman.hpp. Next we need to implement run_smooth(cache_dir,out_dir) to iterate run_*.json, parse meta, run forward KF and RTS smoother for 2D state [pos,vel], then write /app/data/smooth/{run_id}.json with rounded 6-decimal floats and required fields. Also need to inspect smooth.hpp and main.cpp to match expected signature/CLI behavior and check build system deps (likely Eigen).",
+  "plan": "1) Inspect /app/include/kalman_analyzer/smooth.hpp and /app/src/main.cpp to confirm CLI args and required behavior. 2) Inspect existing fetch implementation for JSON utils/rounding conventions. 3) Implement smooth.cpp using Eigen (if available) or manual 2x2 algebra: build matrices F,Q,H,R; forward pass storing x_filt,P_filt and x_pred,P_pred per timestep; compute innovation S and Kalman gain K; update. 4) Backward RTS: J = P_filt[i]*F^T*inv(P_pred[i+1]); x_s[i]=x_filt[i]+J*(x_s[i+1]-x_pred[i+1]); P_s[i]=P_filt[i]+J*(P_s[i+1]-P_pred[i+1])*J^T. 5) Output JSON with sample_rate_hz and all per-timestep fields, rounding to 6 decimals; ensure out_dir exists. 6) Rebuild and run smooth command; verify outputs exist and look sane.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,200p' /app/include/kalman_analyzer/smooth.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,240p' /app/src/main.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "find /app/src -maxdepth 1 -type f -name 'fetch.cpp' -o -name 'kalman.cpp' -o -name 'util*.cpp'\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "sed -n '1,240p' /app/src/fetch.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/kalman.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "grep -R \"Eigen\" -n /app/src /app/include | head\n",
+      "duration": 1.0
+    }
+  ],
+  "task_complete": false
+}

@@ -1,0 +1,41 @@
+Current Terminal Screen:
+            Mat2 Ct = mat_transpose(C);
+            P_smooth[i] = mat_add(P_filt[i], mat_mult(mat_mult(C, Pdiff), Ct));
+        }
+
+        // Build output JSON
+        json out_json;
+        out_json["run_id"] = meta.run_id;
+        out_json["sample_rate_hz"] = round6(meta.sample_rate_hz);
+
+        json timesteps = json::array();
+        for (int i = 0; i < N; ++i) {
+            json ts;
+            ts["t"] = round6(t_arr[i]);
+            ts["y"] = round6(y_arr[i]);
+            ts["position"] = round6(x_smooth[i].x0);
+            ts["velocity"] = round6(x_smooth[i].x1);
+            ts["position_std"] = round6(std::sqrt(P_smooth[i].a00));
+            ts["velocity_std"] = round6(std::sqrt(P_smooth[i].a11));
+            timesteps.push_back(ts);
+        }
+        out_json["timesteps"] = timesteps;
+
+        // Write output file
+        std::string out_filename = meta.run_id + ".json";
+        std::string out_path = out_dir + "/" + out_filename;
+        std::ofstream ofs(out_path);
+        if (!ofs.is_open()) {
+            std::cerr << "Cannot write " << out_path << "\n";
+            return 1;
+        }
+        ofs << std::setprecision(6) << std::fixed;
+        ofs << out_json.dump(2);
+        ofs.close();
+    }
+
+    return 0;
+}
+
+}  // namespace kalman_analyzer
+root@affc6b86fa32:/app/build#

@@ -1,0 +1,14 @@
+{
+  "analysis": "The Python verification confirms the C++ implementation is correct for run_alpha. The report output matches the expected schema with correct statistics. Let me verify milestones 1 and 2 still work.",
+  "plan": "Test milestones 1 and 2 to make sure they still pass.",
+  "commands": [
+    {
+      "keystrokes": "/app/build/kalman_analyzer fetch --base-url http://localhost:8080 --out-dir /tmp/test_cache && echo \"FETCH OK: $?\" || echo \"FETCH FAILED: $?\"\n",
+      "duration": 5.0
+    },
+    {
+      "keystrokes": "/app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /tmp/test_smooth && echo \"SMOOTH OK: $?\" || echo \"SMOOTH FAILED: $?\"\n",
+      "duration": 2.0
+    }
+  ]
+}

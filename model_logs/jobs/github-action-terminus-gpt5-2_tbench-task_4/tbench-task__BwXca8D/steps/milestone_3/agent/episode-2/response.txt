@@ -1,0 +1,31 @@
+{
+  "analysis": "main.cpp already wires a `report` subcommand to kalman_analyzer::run_report(cache_dir, smooth_dir, out). However, src/report.cpp is a stub printing \"report not implemented\". We need to implement run_report per Milestone 3 spec. smooth.cpp already writes smoothed timesteps with position/velocity and stds. fetch.cpp writes cache JSON containing run_id, meta, series, fetched_at_utc. Next step: inspect JSON formats written by fetch and smooth to correctly read series.t/y and timesteps[].position, and inspect util helpers for file IO and time formatting.",
+  "plan": "1) Open fetch.cpp and smooth.cpp to confirm exact output filenames and JSON structure (especially run_*.json naming vs run_id.json). 2) Open util.{hpp,cpp} for JSON read/write helpers and any atomic write/time helpers. 3) Implement report.cpp: list cache_dir entries matching run_*.json only, parse each to get run_id, series.t and series.y, open corresponding smooth JSON in smooth_dir (likely same basename or run_id), compute residual mean/std (population), z scores and anomaly intervals rules, format floats to 6 decimals, build sorted runs array and summary, generated_at_utc, and write out file. 4) Rebuild and run the provided report command; inspect output.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/fetch.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/smooth.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,220p' /app/src/util.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,220p' /app/include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,120p' /app/include/kalman_analyzer/report.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,120p' /app/src/report.cpp\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

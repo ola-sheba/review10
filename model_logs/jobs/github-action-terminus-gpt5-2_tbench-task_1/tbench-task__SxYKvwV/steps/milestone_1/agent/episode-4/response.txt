@@ -1,0 +1,23 @@
+{
+  "analysis": "The fetch subcommand is now implemented and builds. Running `kalman_analyzer fetch` succeeded (exit code implied 0) and produced /app/data/cache containing only manifest.json and four run_*.json files. Manifest fields exist and run_ids are sorted lexicographically; run_count matches. fetched_at_utc is consistent across manifest and per-run file checked. Remaining risk: ensure per-run `meta` and `series` are exact API responses (no rounding/transforms) and that re-fetch reproduces exactly by clearing cache. We'll do a quick live API comparison for one run and then re-fetch after deleting cache to satisfy anti-cheat check.",
+  "plan": "1) Query the API directly (curl) for experiments list and one run's meta/series. 2) Compare those JSON bodies to the cached file's embedded meta/series using a small python script (canonicalized JSON compare). 3) Delete cache and re-run fetch, then compare again for a run's series arrays to ensure they still match API responses and directory hygiene remains.",
+  "commands": [
+    {
+      "keystrokes": "curl -sS http://127.0.0.1:5000/api/v1/experiments | python3 -m json.tool | head -n 80\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "python3 - <<'PY'\nimport json, subprocess\nbase='http://127.0.0.1:5000'\nrun_id='run_alpha'\napi_meta=json.loads(subprocess.check_output(['curl','-sS',f'{base}/api/v1/experiments/{run_id}/meta']))\napi_series=json.loads(subprocess.check_output(['curl','-sS',f'{base}/api/v1/experiments/{run_id}/series']))\ncache=json.load(open(f'/app/data/cache/{run_id}.json'))\nprint('meta matches:', api_meta==cache['meta'])\nprint('series matches:', api_series==cache['series'])\nprint('series lengths:', len(api_series.get('t',[])), len(api_series.get('y',[])))\nPY\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache\n",
+      "duration": 10.0
+    },
+    {
+      "keystrokes": "python3 - <<'PY'\nimport json, subprocess, os, glob\nbase='http://127.0.0.1:5000'\nmanifest=json.load(open('/app/data/cache/manifest.json'))\nrun_id=manifest['run_ids'][0]\napi_series=json.loads(subprocess.check_output(['curl','-sS',f'{base}/api/v1/experiments/{run_id}/series']))\ncache=json.load(open(f'/app/data/cache/{run_id}.json'))\nprint('run_id:', run_id)\nprint('series matches after refetch:', api_series==cache['series'])\n# hygiene check\nfiles=sorted(os.path.basename(p) for p in glob.glob('/app/data/cache/*'))\nexpected=set(['manifest.json']+[rid+'.json' for rid in manifest['run_ids']])\nprint('only expected files:', set(files)==expected)\nPY\n",
+      "duration": 1.0
+    }
+  ],
+  "task_complete": true
+}

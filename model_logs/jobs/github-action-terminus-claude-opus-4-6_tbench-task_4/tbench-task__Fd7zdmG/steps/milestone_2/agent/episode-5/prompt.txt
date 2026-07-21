@@ -1,0 +1,49 @@
+New Terminal Output:
+
+root@affc6b86fa32:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+root@affc6b86fa32:/app/build# echo $?
+0
+root@affc6b86fa32:/app/build# ls /app/data/smooth/
+run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@affc6b86fa32:/app/build# cat /app/data/smooth/run_alpha.json | head -40
+{
+  "run_id": "run_alpha",
+  "sample_rate_hz": 10.0,
+  "timesteps": [
+    {
+      "position": -0.118645,
+      "position_std": 0.158521,
+      "t": 0.0,
+      "velocity": 0.26795,
+      "velocity_std": 0.076173,
+      "y": -0.085245
+    },
+    {
+      "position": -0.091845,
+      "position_std": 0.153239,
+      "t": 0.1,
+      "velocity": 0.268047,
+      "velocity_std": 0.074914,
+      "y": -0.087291
+    },
+    {
+      "position": -0.065036,
+      "position_std": 0.148142,
+      "t": 0.2,
+      "velocity": 0.268147,
+      "velocity_std": 0.073643,
+      "y": -0.035855
+    },
+    {
+      "position": -0.038216,
+      "position_std": 0.143235,
+      "t": 0.3,
+      "velocity": 0.268254,
+      "velocity_std": 0.072366,
+      "y": 0.460299
+    },
+    {
+      "position": -0.011384,
+      "position_std": 0.138521,
+      "t": 0.4,
+root@affc6b86fa32:/app/build#

@@ -1,0 +1,96 @@
+New Terminal Output:
+
+root@87f7bb3648cf:/app/build# python3 << 'PYEOF'
+> import json
+> import math
+>
+> def mat_mult(A, B):
+>     return [
+>         [A[0][0]*B[0][0]+A[0][1]*B[1][0], A[0][0]*B[0][1]+A[0][1]*B[1][1]],
+>         [A[1][0]*B[0][0]+A[1][1]*B[1][0], A[1][0]*B[0][1]+A[1][1]*B[1][1]]
+>     ]
+>
+> def mat_add(A, B):
+>     return [[A[i][j]+B[i][j] for j in range(2)] for i in range(2)]
+>
+> def mat_sub(A, B):
+>     return [[A[i][j]-B[i][j] for j in range(2)] for i in range(2)]
+>
+> def mat_T(A):
+>     return [[A[0][0],A[1][0]],[A[0][1],A[1][1]]]
+>
+> def mat_inv(A):
+>     det = A[0][0]*A[1][1] - A[0][1]*A[1][0]
+>     return [[A[1][1]/det, -A[0][1]/det],[-A[1][0]/det, A[0][0]/det]]
+>
+> def mv(A, x):
+>     return [A[0][0]*x[0]+A[0][1]*x[1], A[1][0]*x[0]+A[1][1]*x[1]]
+>
+> def vadd(a,b): return [a[0]+b[0],a[1]+b[1]]
+> def vsub(a,b): return [a[0]-b[0],a[1]-b[1]]
+>
+> with open('/app/data/cache/run_alpha.json') as f:
+>     cache = json.load(f)
+>
+> meta = cache['meta']
+> dt = meta['dt']; q = meta['q_process']; r = meta['r_measurement']
+> N = meta['n_timesteps']
+> y = cache['series']['y']
+>
+> F = [[1,dt],[0,1]]
+> Ft = mat_T(F)
+> Q = [[q*dt**4/4, q*dt**3/2],[q*dt**3/2, q*dt**2]]
+>
+> x_curr = [meta['x0_position'], meta['x0_velocity']]
+> P_curr = [[meta['p0_position_variance'],0],[0,meta['p0_velocity_variance']]]
+>
+> x_filt=[]; P_filt=[]; x_pred=[]; P_pred=[]
+>
+> for i in range(N):
+>     xp = mv(F, x_curr)
+>     Pp = mat_add(mat_mult(mat_mult(F, P_curr), Ft), Q)
+>     x_pred.append(xp); P_pred.append(Pp)
+>     innov = y[i] - xp[0]
+>     S = Pp[0][0] + r
+>     K = [Pp[0][0]/S, Pp[1][0]/S]
+>     xf = [xp[0]+K[0]*innov, xp[1]+K[1]*innov]
+>     KH = [[K[0],0],[K[1],0]]
+>     IKH = [[1-KH[0][0],-KH[0][1]],[-KH[1][0],1-KH[1][1]]]
+>     Pf = mat_mult(IKH, Pp)
+>     x_filt.append(xf); P_filt.append(Pf)
+>     x_curr = xf; P_curr = Pf
+>
+> x_s = [None]*N; P_s = [None]*N
+> x_s[N-1] = x_filt[N-1]; P_s[N-1] = P_filt[N-1]
+> for i in range(N-2,-1,-1):
+>     PFt = mat_mult(P_filt[i], Ft)
+>     Pinv = mat_inv(P_pred[i+1])
+>     C = mat_mult(PFt, Pinv)
+>     dx = vsub(x_s[i+1], x_pred[i+1])
+>     x_s[i] = vadd(x_filt[i], mv(C, dx))
+>     dP = mat_sub(P_s[i+1], P_pred[i+1])
+>     Ct = mat_T(C)
+>     P_s[i] = mat_add(P_filt[i], mat_mult(mat_mult(C, dP), Ct))
+>
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     cpp = json.load(f)
+>
+> max_err = 0
+> for i in range(N):
+>     s = cpp['timesteps'][i]
+>     errs = [
+>         abs(s['position'] - round(x_s[i][0],6)),
+>         abs(s['velocity'] - round(x_s[i][1],6)),
+>         abs(s['position_std'] - round(math.sqrt(P_s[i][0][0]),6)),
+>         abs(s['velocity_std'] - round(math.sqrt(P_s[i][1][1]),6)),
+>     ]
+>     max_err = max(max_err, max(errs))
+>
+> print(f"Max error for run_alpha: {max_err}")
+> print(f"Python pos[0:5]: {[round(x_s[i][0],6) for i in range(5)]}")
+> print(f"C++    pos[0:5]: {[cpp['timesteps'][i]['position'] for i in range(5)]}")
+> PYEOF
+Max error for run_alpha: 0
+Python pos[0:5]: [-0.117853, -0.091084, -0.064305, -0.037515, -0.010713]
+C++    pos[0:5]: [-0.117853, -0.091084, -0.064305, -0.037515, -0.010713]
+root@87f7bb3648cf:/app/build#

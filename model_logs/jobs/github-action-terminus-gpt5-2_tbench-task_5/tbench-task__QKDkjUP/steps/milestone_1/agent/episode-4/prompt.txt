@@ -1,0 +1,181 @@
+Current terminal state:
+New Terminal Output:
+
+root@a6c24e50a649:/app# sed -n '1,260p' /app/src/fetch.cpp
+#include "kalman_analyzer/fetch.hpp"
+
+#include "kalman_analyzer/http.hpp"
+#include "kalman_analyzer/util.hpp"
+
+#include <algorithm>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+namespace fs = std::filesystem;
+
+namespace kalman_analyzer {
+namespace {
+
+std::string join_url(const std::string &base, const std::string &path) {
+    if (base.empty()) return path;
+    if (base.back() == '/' && !path.empty() && path.front() == '/') {
+        return base.substr(0, base.size() - 1) + path;
+    }
+    if (base.back() != '/' && !path.empty() && path.front() != '/') {
+        return base + "/" + path;
+    }
+    return base + path;
+}
+
+void write_json_file(const fs::path &p, const nlohmann::json &j) {
+    fs::create_directories(p.parent_path());
+    std::ofstream ofs(p);
+    if (!ofs) {
+        throw std::runtime_error("failed to open file for write: " + p.string());
+    }
+    ofs << j.dump(2) << "\n";
+    if (!ofs) {
+        throw std::runtime_error("failed to write file: " + p.string());
+    }
+}
+
+void remove_all_children(const fs::path &dir) {
+    if (!fs::exists(dir)) return;
+    for (const auto &entry : fs::directory_iterator(dir)) {
+        fs::remove_all(entry.path());
+    }
+}
+
+}  // namespace
+
+int run_fetch(const std::string &base_url, const std::string &out_dir) {
+    try {
+        if (base_url.empty() || out_dir.empty()) {
+            // main.cpp should handle usage errors; treat as operational safety.
+            std::cerr << "missing required arguments\n";
+            return 2;
+        }
+
+        const std::string fetched_at = utc_now_iso();
+
+        // 1) list experiments
+        const std::string list_body = http_get(join_url(base_url, "/api/v1/experiments"));
+        const nlohmann::json list_json = nlohmann::json::parse(list_body);
+
+        const std::string api_version = list_json.at("api_version").get<std::string>();
+        const int seed = list_json.at("seed").get<int>();
+        const auto &runs = list_json.at("runs");
+        if (!runs.is_array()) {
+            throw std::runtime_error("runs is not an array");
+        }
+
+        std::vector<std::string> run_ids;
+        run_ids.reserve(runs.size());
+        for (const auto &r : runs) {
+            run_ids.push_back(r.at("run_id").get<std::string>());
+        }
+        std::sort(run_ids.begin(), run_ids.end());
+
+        const fs::path out_path(out_dir);
+        fs::create_directories(out_path);
+
+        // Stage writes to a temporary directory, then swap into place for hygiene.
+        const fs::path stage = out_path.parent_path() / (out_path.filename().string() + ".tmp");
+        if (fs::exists(stage)) {
+            fs::remove_all(stage);
+        }
+        fs::create_directories(stage);
+
+        // 2) per-run files
+        for (const auto &run_id : run_ids) {
+            const std::string meta_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/meta"));
+            const std::string series_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/series"));
+
+            const nlohmann::json meta_json = nlohmann::json::parse(meta_body);
+            const nlohmann::json series_json = nlohmann::json::parse(series_body);
+
+            nlohmann::json cache = nlohmann::json::object();
+            cache["run_id"] = run_id;
+            cache["meta"] = meta_json;     // exact body
+            cache["series"] = series_json; // exact body
+            cache["fetched_at_utc"] = fetched_at;
+
+            write_json_file(stage / (run_id + ".json"), cache);
+        }
+
+        // 3) manifest
+        nlohmann::json manifest = nlohmann::json::object();
+        manifest["fetched_at_utc"] = fetched_at;
+        manifest["api_version"] = api_version;
+        manifest["seed"] = seed;
+        manifest["run_count"] = static_cast<int>(run_ids.size());
+        manifest["run_ids"] = run_ids;
+        write_json_file(stage / "manifest.json", manifest);
+
+        // 4) hygiene: ensure output dir contains only staged files
+        remove_all_children(out_path);
+        for (const auto &entry : fs::directory_iterator(stage)) {
+            fs::rename(entry.path(), out_path / entry.path().filename());
+        }
+        fs::remove_all(stage);
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "fetch failed: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+root@a6c24e50a649:/app# python3 - <<'PY'
+> import json,sys
+> rid=json.load(open('/app/data/cache/manifest.json'))['run_ids'][0]
+> import subprocess,os
+> api=json.loads(subprocess.check_output(['curl','-sS',f'http://127.0.0.1:5000/api/v1/experiments/{rid}/series']).decode())
+> cache=json.load(open(f'/app/data/cache/{rid}.json'))['series']
+> print('rid',rid)
+> print('api_keys',sorted(api.keys()))
+> print('cache_keys',sorted(cache.keys()))
+> print('t_equal',api['t']==cache['t'])
+> print('y_equal',api['y']==cache['y'])
+> print('len',len(api['t']),len(api['y']))
+> PY
+rid run_alpha
+api_keys ['t', 'y']
+cache_keys ['t', 'y']
+t_equal True
+y_equal True
+len 60 60
+root@a6c24e50a649:/app# echo junk > /app/data/cache/SHOULD_BE_REMOVED.txt
+root@a6c24e50a649:/app# ls -la /app/data/cache
+total 24
+drwxr-xr-x 2 root root  143 May 26 11:39 .
+drwxrwxrwx 4 root root   50 May 26 11:39 ..
+-rw-r--r-- 1 root root    5 May 26 11:39 SHOULD_BE_REMOVED.txt
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+root@a6c24e50a649:/app# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache; echo "exit_code=$?"
+exit_code=0
+root@a6c24e50a649:/app# ls -la /app/data/cache
+total 20
+drwxr-xr-x 2 root root  114 May 26 11:39 .
+drwxrwxrwx 4 root root   50 May 26 11:39 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+root@a6c24e50a649:/app#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

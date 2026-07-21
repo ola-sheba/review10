@@ -1,0 +1,7 @@
+New Terminal Output:
+a.json
+root@affc6b86fa32:/app/build# cat /app/config/http_defaults.txt
+base_url=http://127.0.0.1:5000
+request_timeout_sec=30
+root@affc6b86fa32:/app/build# curl -s http://localhost:8080/runs 2>&1 | head -5
+root@affc6b86fa32:/app/build#

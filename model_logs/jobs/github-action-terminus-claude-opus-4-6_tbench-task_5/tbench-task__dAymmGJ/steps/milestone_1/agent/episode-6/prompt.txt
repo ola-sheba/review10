@@ -1,0 +1,38 @@
+New Terminal Output:
+
+root@df83404faf07:/app# rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache && echo "OK: $?"
+OK: 0
+root@df83404faf07:/app# python3 -c "
+> import json, urllib.request
+>
+> # Check manifest
+> with open('/app/data/cache/manifest.json') as f:
+>     manifest = json.load(f)
+> print('Manifest:', manifest)
+>
+> # Check one run against API
+> for run_id in manifest['run_ids']:
+>     with open(f'/app/data/cache/{run_id}.json') as f:
+>         cached = json.load(f)
+>     # Fetch from API
+>     meta_resp = urllib.request.urlopen(f'http://127.0.0.1:5000/api/v1/experiments/{run_id}/meta')
+>     meta_api = json.loads(meta_resp.read())
+>     series_resp = urllib.request.urlopen(f'http://127.0.0.1:5000/api/v1/experiments/{run_id}/series')
+>     series_api = json.loads(series_resp.read())
+>     assert cached['meta'] == meta_api, f'{run_id} meta mismatch'
+>     assert cached['series'] == series_api, f'{run_id} series mismatch'
+>     assert cached['fetched_at_utc'] == manifest['fetched_at_utc'], f'{run_id} timestamp mismatch'
+>     print(f'{run_id}: OK')
+>
+> print('All verifications passed!')
+> "
+Manifest: {'api_version': 'v1', 'fetched_at_utc': '2026-05-26T11:39:21Z', 'run_count': 4, 'run_ids': ['run_alpha', 'run_beta', 'run_delta', 'run_gamma'], 'seed'
+: 42}
+run_alpha: OK
+run_beta: OK
+run_delta: OK
+run_gamma: OK
+All verifications passed!
+root@df83404faf07:/app# ls /app/data/cache/ | wc -l
+5
+root@df83404faf07:/app#

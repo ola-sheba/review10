@@ -1,0 +1,35 @@
+New Terminal Output:
+
+root@0e093f4f42d1:/app# grep -n "intervals.push_back" -n src/report.cpp
+144:                    intervals.push_back(round_json6(interval));
+root@0e093f4f42d1:/app# perl -0777 -i -pe 's/interval\["start_t"\] = t\.at\(start\);\s*\n\s*interval\["end_t"\] = t\.at\(end\);\s*\n\s*intervals\.push_back\(rou
+nd_json6\(interval\)\);/interval["start_t"] = kalman_analyzer::round6(t.at(start).get<double>());\n                    interval["end_t"] = kalman_analyzer::roun
+d6(t.at(end).get<double>());\n                    intervals.push_back(interval);/g' src/report.cpp
+root@0e093f4f42d1:/app# cmake --build /app/build -j 4
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@0e093f4f42d1:/app# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json
+> r=json.load(open('/app/output/analysis_report.json'))
+> for run in r['runs']:
+>     for itv in run['anomaly_intervals']:
+>         assert isinstance(itv['start_index'], int) and isinstance(itv['end_index'], int)
+> print('interval indices are integers')
+> PY
+interval indices are integers
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json
+> r=json.load(open('/app/output/analysis_report.json'))
+> print(json.dumps(r['runs'][-1]['anomaly_intervals'], indent=2))
+> PY
+[
+  {
+    "end_index": 27,
+    "end_t": 1.35,
+    "start_index": 25,
+    "start_t": 1.25
+  }
+]
+root@0e093f4f42d1:/app#

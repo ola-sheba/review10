@@ -1,0 +1,11 @@
+Current terminal state:
+New Terminal Output:
+
+root@63ebf5789227:/app# rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache && python3 -c "imp
+ort json, subprocess; api=json.loads(subprocess.check_output(['curl','-s','http://127.0.0.1:5000/api/v1/experiments/run_gamma/series'])); cache=json.load(open('
+/app/data/cache/run_gamma.json')); print('anti-cheat pass:', cache['series'] == api)"
+anti-cheat pass: True
+root@63ebf5789227:/app#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

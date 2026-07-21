@@ -1,0 +1,3498 @@
+[?2004hroot@b836ad0a49f7:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004hroot@b836ad0a49f7:/app# clear
+[?2004l[H[J[3J[?2004hroot@b836ad0a49f7:/app# ls -la
+[?2004ltotal 4
+drwxrwxrwx 13 root root 184 May 26 11:37 .
+drwxr-xr-x 20 root root 301 May 26 11:37 ..
+-rwxrwxrwx  1 root root 463 May 26 11:36 CMakeLists.txt
+drwxrwxrwx  3 root root 112 May 26 11:37 build
+drwxrwxrwx  2 root root  56 May 26 11:36 config
+drwxrwxrwx  4 root root  50 May 26 11:37 data
+drwxrwxrwx  2 root root  77 May 26 11:36 docs
+drwxrwxrwx  2 root root  57 May 26 11:36 examples
+drwxrwxrwx  3 root root  29 May 26 11:36 include
+drwxrwxrwx  3 root root  49 May 26 11:36 lab_api
+drwxrwxrwx  2 root root   6 May 26 11:37 output
+drwxrwxrwx  2 root root  24 May 26 11:36 scripts
+drwxrwxrwx  2 root root 125 May 26 11:36 src
+drwxrwxrwx  3 root root  22 May 26 11:36 third_party
+[?2004hroot@b836ad0a49f7:/app# find /app -maxdepth 2 -type f -name "*.md" -o -name "CMakeLists.txt" | sed 's#^#/app#' >/dev/null 2>&1; find /app -maxdepth 3 -type f -name "CMakeLists.txt" -o -path "/app/docs/api-reference.md" -o -name "*.md" | sort
+[?2004l/app/CMakeLists.txt
+/app/data/README.md
+/app/docs/api-reference.md
+/app/docs/architecture.md
+/app/docs/cli-reference.md
+/app/lab_api/README.md
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,200p' /app/docs/api-reference.md
+[?2004l# Lab Experiment API (v1)
+
+Base URL: `http://127.0.0.1:5000`
+
+## Health
+
+`GET /healthz` → `200` with `{"status": "ok"}`.
+
+## List experiments
+
+`GET /api/v1/experiments`
+
+Response:
+
+```json
+{
+  "api_version": "v1",
+  "seed": 42,
+  "runs": [
+    {
+      "run_id": "run_alpha",
+      "label": "thermal_probe_a",
+      "sample_rate_hz": 10.0,
+      "n_timesteps": 60
+    }
+  ]
+}
+```
+
+## Run metadata
+
+`GET /api/v1/experiments/{run_id}/meta`
+
+Returns Kalman tuning fields:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `run_id` | string | Stable identifier |
+| `label` | string | Human label |
+| `sample_rate_hz` | number | Sampling rate |
+| `dt` | number | `1 / sample_rate_hz` |
+| `q_process` | number | Process noise scale |
+| `r_measurement` | number | Measurement noise variance |
+| `x0_position` | number | Initial position |
+| `x0_velocity` | number | Initial velocity |
+| `p0_position_variance` | number | Initial position variance |
+| `p0_velocity_variance` | number | Initial velocity variance |
+| `n_timesteps` | integer | Series length |
+
+Unknown `run_id` → `404` with `{"error": "not_found"}`.
+
+## Noisy series
+
+`GET /api/v1/experiments/{run_id}/series`
+
+```json
+{
+  "t": [0.0, 0.1, ...],
+  "y": [0.12, 0.09, ...]
+}
+```
+
+Arrays are equal length. Timestamps are seconds from run start.
+[?2004hroot@b836ad0a49f7:/app# find /app -maxdepth 3 -type f \( -name "*.cpp" -o -name "*.hpp" -o -name "*.h" \) | sort
+[?2004l/app/include/kalman_analyzer/fetch.hpp
+/app/include/kalman_analyzer/http.hpp
+/app/include/kalman_analyzer/kalman.hpp
+/app/include/kalman_analyzer/report.hpp
+/app/include/kalman_analyzer/smooth.hpp
+/app/include/kalman_analyzer/util.hpp
+/app/src/fetch.cpp
+/app/src/http.cpp
+/app/src/kalman.cpp
+/app/src/main.cpp
+/app/src/report.cpp
+/app/src/smooth.cpp
+/app/src/util.cpp
+/app/third_party/nlohmann/json.hpp
+[?2004hroot@b836ad0a49f7:/app# grep -RIn "subcommand|fetch|kalman_analyzer|CLI|arg" /app --include='*.cpp' --include='*.hpp' --include='*.h' | head -n 200
+[?2004l[?2004hroot@b836ad0a49f7:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release
+[?2004l-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+[?2004hroot@b836ad0a49f7:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+[?2004l[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,200p' /app/docs/cli-reference.md
+[?2004l# kalman_analyzer CLI
+
+Binary path after build: `/app/build/kalman_analyzer`
+
+Exit codes: `0` success, `1` operational failure, `2` invalid usage.
+
+Subcommands are documented in each milestone instruction. Rebuild after editing sources:
+
+```bash
+cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release
+cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+```
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,200p' /app/src/main.cpp
+[?2004l#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+        << "Usage:\n"
+        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+}
+
+std::string flag_value(int argc, char **argv, const std::string &flag) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (flag == argv[i]) {
+            return argv[i + 1];
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        usage();
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "fetch") {
+        const auto base = flag_value(argc, argv, "--base-url");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (base.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_fetch(base, out);
+    }
+    if (cmd == "smooth") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (cache.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_smooth(cache, out);
+    }
+    if (cmd == "report") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,200p' /app/include/kalman_analyzer/fetch.hpp
+[?2004l#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_fetch(const std::string &base_url, const std::string &out_dir);
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/src/fetch.cpp
+[?2004l#include "kalman_analyzer/fetch.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_fetch(const std::string &, const std::string &) {
+    std::cerr << "fetch not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/include/kalman_analyzer/http.hpp
+[?2004l#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+std::string http_get(const std::string &url);
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,320p' /app/src/http.cpp
+[?2004l#include "kalman_analyzer/http.hpp"
+
+#include <curl/curl.h>
+#include <stdexcept>
+
+namespace kalman_analyzer {
+namespace {
+
+size_t write_cb(char *ptr, size_t size, size_t nmemb, void *userdata) {
+    auto *out = static_cast<std::string *>(userdata);
+    out->append(ptr, size * nmemb);
+    return size * nmemb;
+}
+
+}  // namespace
+
+std::string http_get(const std::string &url) {
+    CURL *curl = curl_easy_init();
+    if (!curl) {
+        throw std::runtime_error("curl_easy_init failed");
+    }
+    std::string body;
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_cb);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 30L);
+    const CURLcode rc = curl_easy_perform(curl);
+    long code = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
+    curl_easy_cleanup(curl);
+    if (rc != CURLE_OK) {
+        throw std::runtime_error("curl perform failed");
+    }
+    if (code < 200 || code >= 300) {
+        throw std::runtime_error("http status not success");
+    }
+    return body;
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/include/kalman_analyzer/util.hpp
+[?2004l#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+double round6(double v);
+nlohmann::json round_json6(const nlohmann::json &value);
+std::string utc_now_iso();
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,320p' /app/src/util.cpp
+[?2004l#include "kalman_analyzer/util.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+namespace kalman_analyzer {
+
+double round6(double v) {
+    return std::round(v * 1e6) / 1e6;
+}
+
+nlohmann::json round_json6(const nlohmann::json &value) {
+    if (value.is_number_float() || value.is_number_integer()) {
+        return round6(value.get<double>());
+    }
+    if (value.is_array()) {
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto &item : value) {
+            arr.push_back(round_json6(item));
+        }
+        return arr;
+    }
+    if (value.is_object()) {
+        nlohmann::json obj = nlohmann::json::object();
+        for (auto it = value.begin(); it != value.end(); ++it) {
+            obj[it.key()] = round_json6(it.value());
+        }
+        return obj;
+    }
+    return value;
+}
+
+std::string utc_now_iso() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm{};
+    gmtime_r(&t, &tm);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    return oss.str();
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# apply_patch<<'PATCH'
+[?2004lth(out_dir);
++        fs::create_directories(out_path);
++
++        const std::string fetched_at = utc_now_iso();
++
++        const auto list_body = http_get(join_url(base_url, "/api/v1/experiments"));
++        const auto list_json = nlohmann::json::parse(list_body);
++
++        const std::string api_version = list_json.at("api_version").get<std::string>();
++        const int seed = list_json.at("seed").get<int>();
++        const auto &runs = list_json.at("runs");
++        if (!runs.is_array()) {
++            throw std::runtime_error("runs is not an array");
++        }
++
++        std::vector<std::string> run_ids;
++        run_ids.reserve(runs.size());
++        for (const auto &r : runs) {
++            run_ids.push_back(r.at("run_id").get<std::string>());
++        }
++        std::sort(run_ids.begin(), run_ids.end());
++
++        std::set<std::string> expected_files;
++        expected_files.insert("manifest.json");
++
++        // Fetch and write each run.
++        for (const auto &run_id : run_ids) {
++            co[?2004h> *** Begin Patch
+[?2004l[?2004h> *** Update File: /app/src/fetch.cpp
+[?2004l[?2004h> @@
+[?2004l[?2004h>  #include "kalman_analyzer/fetch.hpp"
+[?2004l[?2004h>  
+[?2004l[?2004h> +#include "kalman_analyzer/http.hpp"
+[?2004l[?2004h> +#include "kalman_analyzer/util.hpp"
+[?2004lH[?2004h> +
+[?2004l[?2004h> +#include <algorithm>
+[?2004l[?2004h> +#include <filesystem>
+[?2004l[?2004h> +#include <fstream>
+[?2004l[?2004h>  #include <iostream>
+[?2004l[?2004h> +#include <set>
+[?2004l[?2004h> +#include <stdexcept>
+[?2004l[?2004h> +#include <string>
+[?2004l[?2004h> +
+[?2004l[?2004h> +#include <nlohmann/json.hpp>
+[?2004l[?2004h>  
+[?2004l[?2004h>  namespace kalman_analyzer {
+[?2004l[?2004h> +
+[?2004l[?2004h> +namespace {
+[?2004l[?2004h> +
+[?2004l[?2004h> +namespace fs = std::filesystem;
+[?2004l[?2004h> +
+[?2004l[?2004h> +std::string join_url(const std::string &base, const std::string &path) {
+[?2004l[?2004h> +    if (base.empty()) return path;
+[?2004l[?2004h> +    if (!path.empty() && path[0] == '/') {
+[?2004l[?2004h> +        if (!base.empty() && base.back() == '/') return base.substr(0, base.size() - 1) + path;
+[?2004l[?2004h> +        return base + path;
+[?2004l[?2004h> +    }
+[?2004l[?2004h> +    if (!base.empty() && base.back() == '/') return base + path;
+[?2004l[?2004h> +    return base + "/" + path;
+[?2004l[?2004h> +}
+[?2004l[?2004h> +
+[?2004l[?2004h> +void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+[?2004l[?2004h> +    const fs::path tmp_path = final_path.string() + ".tmp";
+[?2004l[?2004h> +    {
+[?2004l[?2004h> +        std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+[?2004l[?2004h> +        if (!ofs) {
+[?2004l[?2004h> +            throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +        ofs << j.dump(2) << "\n";
+[?2004l[?2004h> +        if (!ofs) {
+[?2004l[?2004h> +            throw std::runtime_error("failed writing file: " + tmp_path.string());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +    }
+[?2004l[?2004h> +    std::error_code ec;
+[?2004l[?2004h> +    fs::rename(tmp_path, final_path, ec);
+[?2004l[?2004h> +    if (ec) {
+[?2004l[?2004h> +        // On some FS, rename over existing may fail; try remove then rename.
+[?2004l[?2004h> +        fs::remove(final_path, ec);
+[?2004l[?2004h> +        ec.clear();
+[?2004l[?2004h> +        fs::rename(tmp_path, final_path, ec);
+[?2004l[?2004h> +        if (ec) {
+[?2004l[?2004h> +            throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +    }
+[?2004l[?2004h> +}
+[?2004l[?2004h> +
+[?2004l[?2004h> +}  // namespace
+[?2004l[?2004h>  
+[?2004l[?2004h> -int run_fetch(const std::string &, const std::string &) {
+[?2004l[?2004h> -    std::cerr << "fetch not implemented\n";
+[?2004l[?2004h> -    return 1;
+[?2004l[?2004h> +int run_fetch(const std::string &base_url, const std::string &out_dir) {
+[?2004l[?2004h> +    try {
+[?2004l[?2004h> +        namespace fs = std::filesystem;
+[?2004l[?2004h> +        const fs::path out_path(out_dir);
+[?2004l[?2004h> +        fs::create_directories(out_path);
+[?2004l[?2004h> +
+[?2004l[?2004h> +        const std::string fetched_at = utc_now_iso();
+[?2004l[?2004h> +
+[?2004l[?2004h> +        const auto list_body = http_get(join_url(base_url, "/api/v1/experiments"));
+[?2004l[?2004h> +        const auto list_json = nlohmann::json::parse(list_body);
+[?2004l[?2004h> +
+[?2004l[?2004h> +        const std::string api_version = list_json.at("api_version").get<std::string>();
+[?2004l[?2004h> +        const int seed = list_json.at("seed").get<int>();
+[?2004l[?2004h> +        const auto &runs = list_json.at("runs");
+[?2004l[?2004h> +        if (!runs.is_array()) {
+[?2004l[?2004h> +            throw std::runtime_error("runs is not an array");
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +
+[?2004l[?2004h> +        std::vector<std::string> run_ids;
+[?2004l[?2004h> +        run_ids.reserve(runs.size());
+[?2004l[?2004h> +        for (const auto &r : runs) {
+[?2004l[?2004h> +            run_ids.push_back(r.at("run_id").get<std::string>());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +        std::sort(run_ids.begin(), run_ids.end());
+[?2004l[?2004h> +
+[?2004l[?2004h> +        std::set<std::string> expected_files;
+[?2004l[?2004h> +        expected_files.insert("manifest.json");
+[?2004l[?2004h> +
+[?2004l[?2004h> +        // Fetch and write each run.
+[?2004l[?2004h> +        for (const auto &run_id : run_ids) {
+[?2004l[?2004h> +            const auto meta_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/meta"));
+[?2004l[?2004h> +            const auto series_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/series"));
+[?2004l[?2004h> +            const auto meta_json = nlohmann::json::parse(meta_body);
+[?2004l[?2004h> +            const auto series_json = nlohmann::json::parse(series_body);
+[?2004l[?2004h> +
+[?2004l[?2004h> +            nlohmann::json out = nlohmann::json::object();
+[?2004l[?2004h> +            out["run_id"] = run_id;
+[?2004l[?2004h> +            out["meta"] = meta_json;
+[?2004l[?2004h> +            out["series"] = series_json;
+[?2004l[?2004h> +            out["fetched_at_utc"] = fetched_at;
+[?2004l[?2004h> +
+[?2004l[?2004h> +            const std::string filename = run_id + ".json";
+[?2004l[?2004h> +            expected_files.insert(filename);
+[?2004l[?2004h> +            write_json_file_atomic(out_path / filename, out);
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +
+[?2004l[?2004h> +        // Write manifest after all per-run files are written.
+[?2004l[?2004h> +        nlohmann::json manifest = nlohmann::json::object();
+[?2004l[?2004h> +        manifest["fetched_at_utc"] = fetched_at;
+[?2004l[?2004h> +        manifest["api_version"] = api_version;
+[?2004l[?2004h> +        manifest["seed"] = seed;
+[?2004l[?2004h> +        manifest["run_count"] = static_cast<int>(run_ids.size());
+[?2004l[?2004h> +        manifest["run_ids"] = run_ids;
+[?2004l[?2004h> +        write_json_file_atomic(out_path / "manifest.json", manifest);
+[?2004l[?2004h> +
+[?2004l[?2004h> +        // Hygiene: remove everything not expected.
+[?2004l[?2004h> +        for (const auto &ent : fs::directory_iterator(out_path)) {
+[?2004l[?2004h> +            const auto name = ent.path().filename().string();
+[?2004l[?2004h> +            if (expected_files.find(name) == expected_files.end()) {
+[?2004l[?2004h> +                std::error_code ec;
+[?2004l[?2004h> +                fs::remove_all(ent.path(), ec);
+[?2004l[?2004h> +                if (ec) {
+[?2004l[?2004h> +                    throw std::runtime_error("failed to remove unexpected entry: " + ent.path().string());
+[?2004l[?2004h> +                }
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +
+[?2004l[?2004h> +        return 0;
+[?2004l[?2004h> +    } catch (const std::exception &e) {
+[?2004l[?2004h> +        std::cerr << "fetch failed: " << e.what() << "\n";
+[?2004l[?2004h> +        return 1;
+[?2004l[?2004h> +    }
+[?2004l[?2004h>  }
+[?2004l[?2004h>  
+[?2004l[?2004h>  }  // namespace kalman_analyzer
+[?2004l[?2004h> *** End Patch
+[?2004l[?2004h> PATCH
+[?2004lbash: apply_patch: command not found
+[?2004hroot@b836ad0a49f7:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release
+[?2004l-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+[?2004hroot@b836ad0a49f7:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+[?2004l[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# rm -rf /app/data/cache && mkdir -p /app/data/cache
+[?2004l[?2004hroot@b836ad0a49f7:/app# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache
+[?2004lfetch not implemented
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/data/cache
+[?2004ltotal 0
+drwxr-xr-x 2 root root  6 May 26 11:38 .
+drwxrwxrwx 4 root root 50 May 26 11:38 ..
+[?2004hroot@b836ad0a49f7:/app# cat /app/data/cache/manifest.json
+[?2004lcat: /app/data/cache/manifest.json: No such file or directory
+[?2004hroot@b836ad0a49f7:/app# cat > /app/src/fetch.cpp <<'EOF'
+[?2004l[?2004h> #include "kalman_analyzer/fetch.hpp"
+[?2004l[?2004h> 
+[?2004l[?2004h> #include "kalman_analyzer/http.hpp"
+[?2004l[?2004h> #include "kalman_analyzer/util.hpp"
+[?2004l[?2004h> 
+[?2004l[?2004h> #include <algorithm>
+[?2004l[?2004h> #include <filesystem>
+[?2004l[?2004h> #include <fstream>
+[?2004l[?2004h> #include <iostream>
+[?2004l[?2004h> #include <set>
+[?2004l[?2004h> #include <stdexcept>
+[?2004l[?2004h> #include <string>
+[?2004l[?2004h> #include <vector>
+[?2004l[?2004h> 
+[?2004l[?2004h> #include <nlohmann/json.hpp>
+[?2004l[?2004h> 
+[?2004l[?2004h> namespace kalman_analyzer {
+[?2004l[?2004h> namespace {
+[?2004l[?2004h> 
+[?2004l[?2004h> namespace fs = std::filesystem;
+[?2004l[?2004h> 
+[?2004l[?2004h> std::string join_url(const std::string &base, const std::string &path) {
+[?2004l[?2004h>     if (base.empty()) return path;
+[?2004l[?2004h>     if (!path.empty() && path[0] == '/') {
+[?2004l[?2004h>         if (!base.empty() && base.back() == '/') {
+[?2004l[?2004h>             return base.substr(0, base.size() - 1) + path;
+[?2004l[?2004h>         }
+[?2004l[?2004h>         return base + path;
+[?2004l[?2004h>     }
+[?2004l[?2004h>     if (!base.empty() && base.back() == '/') return base + path;
+[?2004l[?2004h>     return base + "/" + path;
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+[?2004l[?2004h>     const fs::path tmp_path = final_path.string() + ".tmp";
+[?2004l[?2004h>     {
+[?2004l[?2004h>         std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+[?2004l[?2004h>         if (!ofs) {
+[?2004l[?2004h>             throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+[?2004l[?2004h>         }
+[?2004l[?2004h>         ofs << j.dump(2) << "\n";
+[?2004l[?2004h>         if (!ofs) {
+[?2004l[?2004h>             throw std::runtime_error("failed writing file: " + tmp_path.string());
+[?2004l[?2004h>         }
+[?2004l[?2004h>     }
+[?2004l[?2004h> 
+[?2004l[?2004h>     std::error_code ec;
+[?2004l[?2004h>     fs::rename(tmp_path, final_path, ec);
+[?2004l[?2004h>     if (ec) {
+[?2004l[?2004h>         // If destination exists and rename-over isn't supported, retry after delete.
+[?2004l[?2004h>         fs::remove(final_path, ec);
+[?2004l[?2004h>         ec.clear();
+[?2004l[?2004h>         fs::rename(tmp_path, final_path, ec);
+[?2004l[?2004h>         if (ec) {
+[?2004l[?2004h>             throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+[?2004l[?2004h>         }
+[?2004l[?2004h>     }
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> }  // namespace
+[?2004l[?2004h> 
+[?2004l[?2004h> int run_fetch(const std::string &base_url, const std::string &out_dir) {
+[?2004l[?2004h>     try {
+[?2004l[?2004h>         const fs::path out_path(out_dir);
+[?2004l[?2004h>         fs::create_directories(out_path);
+[?2004l[?2004h> 
+[?2004l[?2004h>         const std::string fetched_at = utc_now_iso();
+[?2004l[?2004h> 
+[?2004l[?2004h>         const auto list_body = http_get(join_url(base_url, "/api/v1/experiments"));
+[?2004l[?2004h>         const auto list_json = nlohmann::json::parse(list_body);
+[?2004l[?2004h> 
+[?2004l[?2004h>         const std::string api_version = list_json.at("api_version").get<std::string>();
+[?2004l[?2004h>         const int seed = list_json.at("seed").get<int>();
+[?2004l[?2004h>         const auto &runs = list_json.at("runs");
+[?2004l[?2004h>         if (!runs.is_array()) {
+[?2004l[?2004h>             throw std::runtime_error("runs is not an array");
+[?2004l[?2004h>         }
+[?2004l[?2004h> 
+[?2004l[?2004h>         std::vector<std::string> run_ids;
+[?2004l[?2004h>         run_ids.reserve(runs.size());
+[?2004l[?2004h>         for (const auto &r : runs) {
+[?2004l[?2004h>             run_ids.push_back(r.at("run_id").get<std::string>());
+[?2004l[?2004h>         }
+[?2004l[?2004h>         std::sort(run_ids.begin(), run_ids.end());
+[?2004l[?2004h> 
+[?2004l[?2004h>         std::set<std::string> expected_files;
+[?2004l[?2004h>         expected_files.insert("manifest.json");
+[?2004l[?2004h> 
+[?2004l[?2004h>         for (const auto &run_id : run_ids) {
+[?2004l[?2004h>             const auto meta_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/meta"));
+[?2004l[?2004h>             const auto series_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/series"));
+[?2004l[?2004h> 
+[?2004l[?2004h>             const auto meta_json = nlohmann::json::parse(meta_body);
+[?2004l[?2004h>             const auto series_json = nlohmann::json::parse(series_body);
+[?2004l[?2004h> 
+[?2004l[?2004h>             nlohmann::json out = nlohmann::json::object();
+[?2004l[?2004h>             out["run_id"] = run_id;
+[?2004l[?2004h>             out["meta"] = meta_json;
+[?2004l[?2004h>             out["series"] = series_json;
+[?2004l[?2004h>             out["fetched_at_utc"] = fetched_at;
+[?2004l[?2004h> 
+[?2004l[?2004h>             const std::string filename = run_id + ".json";
+[?2004l[?2004h>             expected_files.insert(filename);
+[?2004l[?2004h>             write_json_file_atomic(out_path / filename, out);
+[?2004l[?2004h>         }
+[?2004l[?2004h> 
+[?2004l[?2004h>         nlohmann::json manifest = nlohmann::json::object();
+[?2004l[?2004h>         manifest["fetched_at_utc"] = fetched_at;
+[?2004l[?2004h>         manifest["api_version"] = api_version;
+[?2004l[?2004h>         manifest["seed"] = seed;
+[?2004l[?2004h>         manifest["run_count"] = static_cast<int>(run_ids.size());
+[?2004l[?2004h>         manifest["run_ids"] = run_ids;
+[?2004l[?2004h>         write_json_file_atomic(out_path / "manifest.json", manifest);
+[?2004l[?2004h> 
+[?2004l[?2004h>         // Hygiene: after successful fetch, keep only manifest + per-run files.
+[?2004l[?2004h>         for (const auto &ent : fs::directory_iterator(out_path)) {
+[?2004l[?2004h>             const auto name = ent.path().filename().string();
+[?2004l[?2004h>             if (expected_files.find(name) == expected_files.end()) {
+[?2004l[?2004h>                 std::error_code ec;
+[?2004l[?2004h>                 fs::remove_all(ent.path(), ec);
+[?2004l[?2004h>                 if (ec) {
+[?2004l[?2004h>                     throw std::runtime_error("failed to remove unexpected entry: " + ent.path().string());
+[?2004l[?2004h>                 }
+[?2004l[?2004h>             }
+[?2004l[?2004h>         }
+[?2004l[?2004h> 
+[?2004l[?2004h>         return 0;
+[?2004l[?2004h>     } catch (const std::exception &e) {
+[?2004l[?2004h>         std::cerr << "fetch failed: " << e.what() << "\n";
+[?2004l[?2004h>         return 1;
+[?2004l[?2004h>     }
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> }  // namespace kalman_analyzer
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@b836ad0a49f7:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release
+[?2004l-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+[?2004hroot@b836ad0a49f7:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+[?2004l[ 12%] [32mBuilding CXX object CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o[0m
+rm -rf /app/data/cache && mkdir -p /app/data/cache
+[ 25%] [32m[1mLinking CXX executable kalman_analyzer[0m
+/app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache; echo "exit_code=$?"
+[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# rm -rf /app/data/cache && mkdir -p /app/data/cache
+[?2004l[?2004hroot@b836ad0a49f7:/app# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache; echo "exit_code=$?"
+[?2004lexit_code=0
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/data/cache
+[?2004ltotal 20
+drwxr-xr-x 2 root root  114 May 26 11:39 .
+drwxrwxrwx 4 root root   50 May 26 11:39 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+[?2004hroot@b836ad0a49f7:/app# cat /app/data/cache/manifest.json
+[?2004l{
+  "api_version": "v1",
+  "fetched_at_utc": "2026-05-26T11:39:15Z",
+  "run_count": 4,
+  "run_ids": [
+    "run_alpha",
+    "run_beta",
+    "run_delta",
+    "run_gamma"
+  ],
+  "seed": 42
+}
+[?2004hroot@b836ad0a49f7:/app# python3 - <<'PY'
+[?2004l[?2004h> import json, glob
+[?2004l[?2004h> m=json.load(open('/app/data/cache/manifest.json'))
+[?2004l[?2004h> ts=m['fetched_at_utc']
+[?2004l[?2004h> print('manifest fetched_at_utc:', ts)
+[?2004l[?2004h> for fn in sorted(glob.glob('/app/data/cache/run_*.json')):
+[?2004l[?2004h>     j=json.load(open(fn))
+[?2004l[?2004h>     ok=j.get('fetched_at_utc')==ts
+[?2004l[?2004h>     print(fn.split('/')[-1], 'ts_match=' + str(ok), 'keys=' + ','.join(sorted(j.keys())))
+[?2004l[?2004h> PY
+[?2004lmanifest fetched_at_utc: 2026-05-26T11:39:15Z
+run_alpha.json ts_match=True keys=fetched_at_utc,meta,run_id,series
+run_beta.json ts_match=True keys=fetched_at_utc,meta,run_id,series
+run_delta.json ts_match=True keys=fetched_at_utc,meta,run_id,series
+run_gamma.json ts_match=True keys=fetched_at_utc,meta,run_id,series
+[?2004hroot@b836ad0a49f7:/app# run_id=run_alpha; curl -sS http://127.0.0.1:5000/api/v1/experiments/$run_id/meta | jq -S . > /tmp/meta_live.json; jq -S . /app/data/cache/$run_id.json | jq -S .meta > /tmp/meta_cached.json; diff -u /tmp/meta_live.json /tmp/meta_cached.json || true
+[?2004lbash: jq: command not found
+curl: (23) Failed writing body
+bash: jq: command not found
+bash: jq: command not found
+[?2004hroot@b836ad0a49f7:/app# run_id=run_alpha; curl -sS http://127.0.0.1:5000/api/v1/experiments/$run_id/series | jq -S . > /tmp/series_live.json; jq -S . /app/data/cache/$run_id.json | jq -S .series > /tmp/series_cached.json; diff -u /tmp/series_live.json /tmp/series_cached.json || true
+[?2004lbash: jq: command not found
+curl: (23) Failed writing body
+bash: jq: command not found
+bash: jq: command not found
+[?2004hroot@b836ad0a49f7:/app# find /app/data/cache -maxdepth 1 -type f -printf '%f\n' | sort
+[?2004lmanifest.json
+run_alpha.json
+run_beta.json
+run_delta.json
+run_gamma.json
+[?2004hroot@b836ad0a49f7:/app# ls -ლა /app
+[?2004lls: invalid option -- '�'
+Try 'ls --help' for more information.
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/src /app/include/kalman_analyzer
+[?2004l/app/include/kalman_analyzer:
+total 24
+drwxrwxrwx 2 root root 109 May 26 11:36 .
+drwxrwxrwx 3 root root  29 May 26 11:36 ..
+-rwxrwxrwx 1 root root 167 May 26 11:36 fetch.hpp
+-rwxrwxrwx 1 root root 141 May 26 11:36 http.hpp
+-rwxrwxrwx 1 root root 458 May 26 11:36 kalman.hpp
+-rwxrwxrwx 1 root root 216 May 26 11:36 report.hpp
+-rwxrwxrwx 1 root root 169 May 26 11:36 smooth.hpp
+-rwxrwxrwx 1 root root 233 May 26 11:36 util.hpp
+
+/app/src:
+total 32
+drwxrwxrwx  2 root root  125 May 26 11:36 .
+drwxrwxrwx 13 root root  184 May 26 11:37 ..
+-rwxrwxrwx  1 root root 4589 May 26 11:39 fetch.cpp
+-rwxrwxrwx  1 root root 1137 May 26 11:36 http.cpp
+-rwxrwxrwx  1 root root  775 May 26 11:36 kalman.cpp
+-rwxrwxrwx  1 root root 1877 May 26 11:36 main.cpp
+-rwxrwxrwx  1 root root  263 May 26 11:36 report.cpp
+-rwxrwxrwx  1 root root  242 May 26 11:36 smooth.cpp
+-rwxrwxrwx  1 root root 1174 May 26 11:36 util.cpp
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,200p' /app/src/smooth.cpp
+[?2004l#include "kalman_analyzer/smooth.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_smooth(const std::string &, const std::string &) {
+    std::cerr << "smooth not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/include/kalman_analyzer/kalman.hpp
+[?2004l#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+struct Meta {
+    std::string run_id;
+    double sample_rate_hz{};
+    double dt{};
+    double q_process{};
+    double r_measurement{};
+    double x0_position{};
+    double x0_velocity{};
+    double p0_position_variance{};
+    double p0_velocity_variance{};
+    int n_timesteps{};
+};
+
+Meta meta_from_json(const nlohmann::json &meta);
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/src/kalman.cpp
+[?2004l#include "kalman_analyzer/kalman.hpp"
+
+namespace kalman_analyzer {
+
+Meta meta_from_json(const nlohmann::json &meta) {
+    Meta m;
+    m.run_id = meta.at("run_id").get<std::string>();
+    m.sample_rate_hz = meta.at("sample_rate_hz").get<double>();
+    m.dt = meta.at("dt").get<double>();
+    m.q_process = meta.at("q_process").get<double>();
+    m.r_measurement = meta.at("r_measurement").get<double>();
+    m.x0_position = meta.at("x0_position").get<double>();
+    m.x0_velocity = meta.at("x0_velocity").get<double>();
+    m.p0_position_variance = meta.at("p0_position_variance").get<double>();
+    m.p0_velocity_variance = meta.at("p0_velocity_variance").get<double>();
+    m.n_timesteps = meta.at("n_timesteps").get<int>();
+    return m;
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/src/main.cpp
+[?2004l#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+        << "Usage:\n"
+        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+}
+
+std::string flag_value(int argc, char **argv, const std::string &flag) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (flag == argv[i]) {
+            return argv[i + 1];
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        usage();
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "fetch") {
+        const auto base = flag_value(argc, argv, "--base-url");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (base.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_fetch(base, out);
+    }
+    if (cmd == "smooth") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (cache.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_smooth(cache, out);
+    }
+    if (cmd == "report") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,200p' /app/include/kalman_analyzer/smooth.hpp
+[?2004l#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_smooth(const std::string &cache_dir, const std::string &out_dir);
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/include/kalman_analyzer/util.hpp
+[?2004l#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+double round6(double v);
+nlohmann::json round_json6(const nlohmann::json &value);
+std::string utc_now_iso();
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/src/util.cpp
+[?2004l#include "kalman_analyzer/util.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+namespace kalman_analyzer {
+
+double round6(double v) {
+    return std::round(v * 1e6) / 1e6;
+}
+
+nlohmann::json round_json6(const nlohmann::json &value) {
+    if (value.is_number_float() || value.is_number_integer()) {
+        return round6(value.get<double>());
+    }
+    if (value.is_array()) {
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto &item : value) {
+            arr.push_back(round_json6(item));
+        }
+        return arr;
+    }
+    if (value.is_object()) {
+        nlohmann::json obj = nlohmann::json::object();
+        for (auto it = value.begin(); it != value.end(); ++it) {
+            obj[it.key()] = round_json6(it.value());
+        }
+        return obj;
+    }
+    return value;
+}
+
+std::string utc_now_iso() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm{};
+    gmtime_r(&t, &tm);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    return oss.str();
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' /app/src/fetch.cpp
+[?2004l#include "kalman_analyzer/fetch.hpp"
+
+#include "kalman_analyzer/http.hpp"
+#include "kalman_analyzer/util.hpp"
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+namespace kalman_analyzer {
+namespace {
+
+namespace fs = std::filesystem;
+
+std::string join_url(const std::string &base, const std::string &path) {
+    if (base.empty()) return path;
+    if (!path.empty() && path[0] == '/') {
+        if (!base.empty() && base.back() == '/') {
+            return base.substr(0, base.size() - 1) + path;
+        }
+        return base + path;
+    }
+    if (!base.empty() && base.back() == '/') return base + path;
+    return base + "/" + path;
+}
+
+void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+    const fs::path tmp_path = final_path.string() + ".tmp";
+    {
+        std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+        if (!ofs) {
+            throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+        }
+        ofs << j.dump(2) << "\n";
+        if (!ofs) {
+            throw std::runtime_error("failed writing file: " + tmp_path.string());
+        }
+    }
+
+    std::error_code ec;
+    fs::rename(tmp_path, final_path, ec);
+    if (ec) {
+        // If destination exists and rename-over isn't supported, retry after delete.
+        fs::remove(final_path, ec);
+        ec.clear();
+        fs::rename(tmp_path, final_path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+        }
+    }
+}
+
+}  // namespace
+
+int run_fetch(const std::string &base_url, const std::string &out_dir) {
+    try {
+        const fs::path out_path(out_dir);
+        fs::create_directories(out_path);
+
+        const std::string fetched_at = utc_now_iso();
+
+        const auto list_body = http_get(join_url(base_url, "/api/v1/experiments"));
+        const auto list_json = nlohmann::json::parse(list_body);
+
+        const std::string api_version = list_json.at("api_version").get<std::string>();
+        const int seed = list_json.at("seed").get<int>();
+        const auto &runs = list_json.at("runs");
+        if (!runs.is_array()) {
+            throw std::runtime_error("runs is not an array");
+        }
+
+        std::vector<std::string> run_ids;
+        run_ids.reserve(runs.size());
+        for (const auto &r : runs) {
+            run_ids.push_back(r.at("run_id").get<std::string>());
+        }
+        std::sort(run_ids.begin(), run_ids.end());
+
+        std::set<std::string> expected_files;
+        expected_files.insert("manifest.json");
+
+        for (const auto &run_id : run_ids) {
+            const auto meta_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/meta"));
+            const auto series_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/series"));
+
+            const auto meta_json = nlohmann::json::parse(meta_body);
+            const auto series_json = nlohmann::json::parse(series_body);
+
+            nlohmann::json out = nlohmann::json::object();
+            out["run_id"] = run_id;
+            out["meta"] = meta_json;
+            out["series"] = series_json;
+            out["fetched_at_utc"] = fetched_at;
+
+            const std::string filename = run_id + ".json";
+            expected_files.insert(filename);
+            write_json_file_atomic(out_path / filename, out);
+        }
+
+        nlohmann::json manifest = nlohmann::json::object();
+        manifest["fetched_at_utc"] = fetched_at;
+        manifest["api_version"] = api_version;
+        manifest["seed"] = seed;
+        manifest["run_count"] = static_cast<int>(run_ids.size());
+        manifest["run_ids"] = run_ids;
+        write_json_file_atomic(out_path / "manifest.json", manifest);
+
+        // Hygiene: after successful fetch, keep only manifest + per-run files.
+        for (const auto &ent : fs::directory_iterator(out_path)) {
+            const auto name = ent.path().filename().string();
+            if (expected_files.find(name) == expected_files.end()) {
+                std::error_code ec;
+                fs::remove_all(ent.path(), ec);
+                if (ec) {
+                    throw std::runtime_error("failed to remove unexpected entry: " + ent.path().string());
+                }
+            }
+        }
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "fetch failed: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# cat /app/CMakeLists.txt
+[?2004lcmake_minimum_required(VERSION 3.16)
+project(kalman_analyzer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(CURL REQUIRED)
+
+add_executable(kalman_analyzer
+    src/main.cpp
+    src/http.cpp
+    src/fetch.cpp
+    src/kalman.cpp
+    src/smooth.cpp
+    src/report.cpp
+    src/util.cpp
+)
+
+target_include_directories(kalman_analyzer PRIVATE include third_party)
+target_link_libraries(kalman_analyzer PRIVATE CURL::libcurl)
+[?2004hroot@b836ad0a49f7:/app# apply_patch<<'PATCH'
+[?2004l[?2004h> *** Begin Patch
+[?2004l[?2004h> *** Update File: /app/src/smooth.cpp
+[?2004l[?2004h> @@
+[?2004l[?2004h>  #include "kalman_analyzer/smooth.hpp"
+[?2004l[?2004h> +
+[?2004l[?2004h> +#include "kalman_analyzer/kalman.hpp"
+[?2004l[?2004h> +#include "kalman_analyzer/util.hpp"
+[?2004l[?2004h>  
+[?2004l[?2004h> +#include <cmath>
+[?2004l[?2004h> +#include <filesystem>
+[?2004l[?2004h> +#include <fstream>
+[?2004l[?2004h>  #include <iostream>
+[?2004l[?2004h> +#include <stdexcept>
+[?2004l[?2004h> +#include <string>
+[?2004l[?2004h> +#include <vector>
+[?2004l[?2004h> +
+[?2004l[?2004h> +#include <nlohmann/json.hpp>
+[?2004l[?2004h>  
+[?2004l[?2004h>  namespace kalman_analyzer {
+[?2004l[?2004h> +
+[?2004l[?2004h> +namespace {
+[?2004l[?2004h> +
+[?2004l[?2004h> +namespace fs = std::filesystem;
+[?2004l[?2004h> +
+[?2004l[?2004h> +struct Vec2 {
+[?2004l[?2004h> +    double v0{};
+[?2004l[?2004h> +    double v1{};
+[?2004l[?2004h> +};
+[?2004l[?2004h> +
+[?2004l[?2004h> +struct Mat2 {
+[?2004l[?2004h> +    // Row-major: [ a00 a01 ; a10 a11 ]
+[?2004l[?2004h> +    double a00{};
+[?2004l[?2004h> +    double a01{};
+[?2004l[?2004h> +    double a10{};
+[?2004l[?2004h> +    double a11{};
+[?2004l[?2004h> +};
+[?2004l[?2004h> +
+[?2004l[?2004h> +inline Vec2 add(const Vec2 &a, const Vec2 &b) { return {a.v0 + b.v0, a.v1 + b.v1}; }
+[?2004l[?2004h> +inline Vec2 sub(const Vec2 &a, const Vec2 &b) { return {a.v0 - b.v0, a.v1 - b.v1}; }
+[?2004l[?2004h> +inline Vec2 mul(const Mat2 &A, const Vec2 &x) {
+[?2004l[?2004h> +    return {A.a00 * x.v0 + A.a01 * x.v1, A.a10 * x.v0 + A.a11 * x.v1};
+[?2004l[?2004h> +}
+[?2004l[?2004h> +inline Mat2 add(const Mat2 &A, const Mat2 &B) {
+[?2004l[?2004h> +    return {A.a00 + B.a00, A.a01 + B.a01, A.a10 + B.a10, A.a11 + B.a11};
+[?2004l[?2004h> +}
+[?2004l[?2004h> +inline Mat2 sub(const Mat2 &A, const Mat2 &B) {
+[?2004l[?2004h> +    return {A.a00 - B.a00, A.a01 - B.a01, A.a10 - B.a10, A.a11 - B.a11};
+[?2004l[?2004h> +}
+[?2004l[?2004h> +inline Mat2 mul(const Mat2 &A, const Mat2 &B) {
+[?2004l[?2004h> +    return {
+[?2004l[?2004h> +        A.a00 * B.a00 + A.a01 * B.a10,
+[?2004l[?2004h> +        A.a00 * B.a01 + A.a01 * B.a11,
+[?2004l[?2004h> +        A.a10 * B.a00 + A.a11 * B.a10,
+[?2004l[?2004h> +        A.a10 * B.a01 + A.a11 * B.a11,
+[?2004l[?2004h> +    };
+[?2004l[?2004h> +}
+[?2004l[?2004h> +inline Mat2 transpose(const Mat2 &A) { return {A.a00, A.a10, A.a01, A.a11}; }
+[?2004l[?2004h> +
+[?2004l[?2004h> +inline Mat2 inv(const Mat2 &A) {
+[?2004l[?2004h> +    const double det = A.a00 * A.a11 - A.a01 * A.a10;
+[?2004l[?2004h> +    if (!(std::isfinite(det)) || std::abs(det) < 1e-18) {
+[?2004l[?2004h> +        throw std::runtime_error("singular 2x2 matrix inverse");
+[?2004l[?2004h> +    }
+[?2004l[?2004h> +    const double inv_det = 1.0 / det;
+[?2004l[?2004h> +    return {A.a11 * inv_det, -A.a01 * inv_det, -A.a10 * inv_det, A.a00 * inv_det};
+[?2004l[?2004h> +}
+[?2004l[?2004h> +
+[?2004l[?2004h> +void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+[?2004l[?2004h> +    const fs::path tmp_path = final_path.string() + ".tmp";
+[?2004l[?2004h> +    {
+[?2004l[?2004h> +        std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+[?2004l[?2004h> +        if (!ofs) {
+[?2004l[?2004h> +            throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +        ofs << j.dump(2) << "\n";
+[?2004l[?2004h> +        if (!ofs) {
+[?2004l[?2004h> +            throw std::runtime_error("failed writing file: " + tmp_path.string());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +    }
+[?2004l[?2004h> +    std::error_code ec;
+[?2004l[?2004h> +    fs::rename(tmp_path, final_path, ec);
+[?2004l[?2004h> +    if (ec) {
+[?2004l[?2004h> +        fs::remove(final_path, ec);
+[?2004l[?2004h> +        ec.clear();
+[?2004l[?2004h> +        fs::rename(tmp_path, final_path, ec);
+[?2004l[?2004h> +        if (ec) {
+[?2004l[?2004h> +            throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +    }
+[?2004l[?2004h> +}
+[?2004l[?2004h> +
+[?2004l[?2004h> +bool is_run_file(const fs::path &p) {
+[?2004l[?2004h> +    if (!p.has_filename()) return false;
+[?2004l[?2004h> +    const auto name = p.filename().string();
+[?2004l[?2004h> +    if (name.size() < 9) return false;  // run_ + .json
+[?2004l[?2004h> +    if (name.rfind("run_", 0) != 0) return false;
+[?2004l[?2004h> +    if (p.extension() != ".json") return false;
+[?2004l[?2004h> +    if (name == "manifest.json") return false;
+[?2004l[?2004h> +    return true;
+[?2004l[?2004h> +}
+[?2004l[?2004h> +
+[?2004l[?2004h> +}  // namespace
+[?2004l[?2004h>  
+[?2004l[?2004h>  int run_smooth(const std::string &, const std::string &) {
+[?2004l[?2004h> -    std::cerr << "smooth not implemented\n";
+[?2004l[?2004h> -    return 1;
+[?2004l[?2004h> +    return 0;
+[?2004l[?2004h>  }
+[?2004l[?2004h>  
+[?2004l[?2004h>  }  // namespace kalman_analyzer
+[?2004l[?2004h> *** End Patch
+[?2004l[?2004h> PATCH
+[?2004lbash: apply_patch: command not found
+[?2004hroot@b836ad0a49f7:/app# apply_patch<<'PATCH'
+[?2004l[?2004h> *** Begin Patch
+[?2004l        const Mat2 Q{q * (dt4 / 4.0), q * (dt3 / 2.0), q * (dt3 / 2.0), q * (dt2)};
++
++            // Forward filter storage.
++            std::vector<Vec2> x_pred(n), x_filt(n);
++            std::vector<Mat2> P_pred(n), P_filt(n);
++
++            Vec2 x{meta.x0_position, meta.x0_velocity};
++            Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
++
++            for (int k = 0; k < n; ++k) {
++                // Predict.
++                Vec2 xp = mul(F, x);
++                Mat2 Pp = add(mul(mul(F, P), transpose(F)), Q);
++
++                x_pred[k] = xp;
++                P_pred[k] = Pp;
++
++                // Update (scalar measurement y = position + noise).
++                const double y = y_arr.at(k).get<double>();
++                const double y_hat = xp.v0;
++                const double innov = y - y_hat;
++
++                // S = H P H^T + R ; with H=[1 0] => S = P00 + R
++                const double S = Pp.a00 + r;
++                if (!(std::isfinite(S)) || std::abs(S) < 1e-1[?2004h> *** Update File: /app/src/smooth.cpp
+[?2004l[?2004h> @@
+[?2004l[?2004h> -int run_smooth(const std::string &, const std::string &) {
+[?2004l[?2004h> -    return 0;
+[?2004l[?2004h> +int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+[?2004l[?2004h> +    try {
+[?2004l[?2004h> +        const fs::path cache_path(cache_dir);
+[?2004l[?2004h> +        const fs::path out_path(out_dir);
+[?2004l[?2004h> +        fs::create_directories(out_path);
+[?2004l[?2004h> +
+[?2004l[?2004h> +        std::vector<fs::path> run_files;
+[?2004l[?2004h> +        for (const auto &ent : fs::directory_iterator(cache_path)) {
+[?2004l[?2004h> +            if (!ent.is_regular_file()) continue;
+[?2004l[?2004h> +            if (!is_run_file(ent.path())) continue;
+[?2004l[?2004h> +            run_files.push_back(ent.path());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +
+[?2004l[?2004h> +        for (const auto &run_file : run_files) {
+[?2004l[?2004h> +            std::ifstream ifs(run_file);
+[?2004l[?2004h> +            if (!ifs) {
+[?2004l[?2004h> +                throw std::runtime_error("failed to open cache file: " + run_file.string());
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +            const auto cached = nlohmann::json::parse(ifs);
+[?2004l[?2004h> +
+[?2004l[?2004h> +            const Meta meta = meta_from_json(cached.at("meta"));
+[?2004l[?2004h> +            const auto &series = cached.at("series");
+[?2004l[?2004h> +            const auto &t_arr = series.at("t");
+[?2004l[?2004h> +            const auto &y_arr = series.at("y");
+[?2004l[?2004h> +            if (!t_arr.is_array() || !y_arr.is_array()) {
+[?2004l[?2004h> +                throw std::runtime_error("series.t or series.y is not an array in: " + run_file.string());
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +            const int n = meta.n_timesteps;
+[?2004l[?2004h> +            if (n < 1) {
+[?2004l[?2004h> +                throw std::runtime_error("n_timesteps must be positive in: " + run_file.string());
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +            if (static_cast<int>(t_arr.size()) != n || static_cast<int>(y_arr.size()) != n) {
+[?2004l[?2004h> +                throw std::runtime_error("series length mismatch in: " + run_file.string());
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +
+[?2004l[?2004h> +            const double dt = meta.dt;
+[?2004l[?2004h> +            const double q = meta.q_process;
+[?2004l[?2004h> +            const double r = meta.r_measurement;
+[?2004l[?2004h> +
+[?2004l[?2004h> +            const Mat2 F{1.0, dt, 0.0, 1.0};
+[?2004l[?2004h> +
+[?2004l[?2004h> +            const double dt2 = dt * dt;
+[?2004l[?2004h> +            const double dt3 = dt2 * dt;
+[?2004l[?2004h> +            const double dt4 = dt2 * dt2;
+[?2004l[?2004h> +            const Mat2 Q{q * (dt4 / 4.0), q * (dt3 / 2.0), q * (dt3 / 2.0), q * (dt2)};
+[?2004l[?2004h> +
+[?2004l[?2004h> +            // Forward filter storage.
+[?2004l[?2004h> +            std::vector<Vec2> x_pred(n), x_filt(n);
+[?2004l[?2004h> +            std::vector<Mat2> P_pred(n), P_filt(n);
+[?2004l[?2004h> +
+[?2004l[?2004h> +            Vec2 x{meta.x0_position, meta.x0_velocity};
+[?2004l[?2004h> +            Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
+[?2004l[?2004h> +
+[?2004l[?2004h> +            for (int k = 0; k < n; ++k) {
+[?2004l[?2004h> +                // Predict.
+[?2004l[?2004h> +                Vec2 xp = mul(F, x);
+[?2004l[?2004h> +                Mat2 Pp = add(mul(mul(F, P), transpose(F)), Q);
+[?2004l[?2004h> +
+[?2004l[?2004h> +                x_pred[k] = xp;
+[?2004l[?2004h> +                P_pred[k] = Pp;
+[?2004l[?2004h> +
+[?2004l[?2004h> +                // Update (scalar measurement y = position + noise).
+[?2004l[?2004h> +                const double y = y_arr.at(k).get<double>();
+[?2004l[?2004h> +                const double y_hat = xp.v0;
+[?2004l[?2004h> +                const double innov = y - y_hat;
+[?2004l[?2004h> +
+[?2004l[?2004h> +                // S = H P H^T + R ; with H=[1 0] => S = P00 + R
+[?2004l[?2004h> +                const double S = Pp.a00 + r;
+[?2004l[?2004h> +                if (!(std::isfinite(S)) || std::abs(S) < 1e-18) {
+[?2004l[?2004h> +                    throw std::runtime_error("invalid innovation covariance");
+[?2004l[?2004h> +                }
+[?2004l[?2004h> +
+[?2004l[?2004h> +                // K = P H^T S^-1 ; with H=[1 0] => K = [P00; P10]/S
+[?2004l[?2004h> +                const double K0 = Pp.a00 / S;
+[?2004l[?2004h> +                const double K1 = Pp.a10 / S;
+[?2004l[?2004h> +
+[?2004l[?2004h> +                // x = xp + K*innov
+[?2004l[?2004h> +                x = {xp.v0 + K0 * innov, xp.v1 + K1 * innov};
+[?2004l[?2004h> +
+[?2004l[?2004h> +                // Joseph form: P = (I-KH)P(I-KH)^T + K R K^T
+[?2004l[?2004h> +                // With H=[1 0].
+[?2004l[?2004h> +                const Mat2 I_KH{1.0 - K0, 0.0, -K1, 1.0};
+[?2004l[?2004h> +                Mat2 Pf = mul(mul(I_KH, Pp), transpose(I_KH));
+[?2004l[?2004h> +                const Mat2 KRKt{K0 * r * K0, K0 * r * K1, K1 * r * K0, K1 * r * K1};
+[?2004l[?2004h> +                Pf = add(Pf, KRKt);
+[?2004l[?2004h> +
+[?2004l[?2004h> +                x_filt[k] = x;
+[?2004l[?2004h> +                P_filt[k] = Pf;
+[?2004l[?2004h> +                P = Pf;
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +
+[?2004l[?2004h> +            // RTS smoother.
+[?2004l[?2004h> +            std::vector<Vec2> x_smooth(n);
+[?2004l[?2004h> +            std::vector<Mat2> P_smooth(n);
+[?2004l[?2004h> +            x_smooth[n - 1] = x_filt[n - 1];
+[?2004l[?2004h> +            P_smooth[n - 1] = P_filt[n - 1];
+[?2004l[?2004h> +
+[?2004l[?2004h> +            for (int k = n - 2; k >= 0; --k) {
+[?2004l[?2004h> +                // Ck = P_filt[k] F^T inv(P_pred[k+1])
+[?2004l[?2004h> +                const Mat2 Ck = mul(mul(P_filt[k], transpose(F)), inv(P_pred[k + 1]));
+[?2004l[?2004h> +
+[?2004l[?2004h> +                const Vec2 dx = sub(x_smooth[k + 1], x_pred[k + 1]);
+[?2004l[?2004h> +                x_smooth[k] = add(x_filt[k], mul(Ck, dx));
+[?2004l[?2004h> +
+[?2004l[?2004h> +                const Mat2 dP = sub(P_smooth[k + 1], P_pred[k + 1]);
+[?2004l[?2004h> +                P_smooth[k] = add(P_filt[k], mul(mul(Ck, dP), transpose(Ck)));
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +
+[?2004l[?2004h> +            nlohmann::json out = nlohmann::json::object();
+[?2004l[?2004h> +            out["run_id"] = meta.run_id;
+[?2004l[?2004h> +            out["sample_rate_hz"] = meta.sample_rate_hz;
+[?2004l[?2004h> +            nlohmann::json steps = nlohmann::json::array();
+[?2004l[?2004h> +            steps.reserve(n);
+[?2004l[?2004h> +
+[?2004l[?2004h> +            for (int k = 0; k < n; ++k) {
+[?2004l[?2004h> +                const double t = t_arr.at(k).get<double>();
+[?2004l[?2004h> +                const double y = y_arr.at(k).get<double>();
+[?2004l[?2004h> +                const auto &xs = x_smooth[k];
+[?2004l[?2004h> +                const auto &Ps = P_smooth[k];
+[?2004l[?2004h> +                nlohmann::json st = nlohmann::json::object();
+[?2004l[?2004h> +                st["t"] = t;
+[?2004l[?2004h> +                st["y"] = y;
+[?2004l[?2004h> +                st["position"] = xs.v0;
+[?2004l[?2004h> +                st["velocity"] = xs.v1;
+[?2004l[?2004h> +                st["position_std"] = std::sqrt(std::max(0.0, Ps.a00));
+[?2004l[?2004h> +                st["velocity_std"] = std::sqrt(std::max(0.0, Ps.a11));
+[?2004l[?2004h> +                steps.push_back(st);
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +            out["timesteps"] = steps;
+[?2004l[?2004h> +
+[?2004l[?2004h> +            const nlohmann::json rounded = round_json6(out);
+[?2004l[?2004h> +            write_json_file_atomic(out_path / (meta.run_id + ".json"), rounded);
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +
+[?2004l[?2004h> +        return 0;
+[?2004l[?2004h> +    } catch (const std::exception &e) {
+[?2004l[?2004h> +        std::cerr << "smooth failed: " << e.what() << "\n";
+[?2004l[?2004h> +        return 1;
+[?2004l[?2004h> +    }
+[?2004l[?2004h>  }
+[?2004l[?2004h> *** End Patch
+[?2004l[?2004h> PATCH
+[?2004lbash: apply_patch: command not found
+[?2004hroot@b836ad0a49f7:/app# cmake --build /app/build -j"$(nproc)"
+[?2004l[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+[?2004lsmooth not implemented
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/data/smooth | head
+[?2004ltotal 0
+drwxrwxrwx 2 root root  6 May 26 11:37 .
+drwxrwxrwx 5 root root 70 May 26 11:39 ..
+[?2004hroot@b836ad0a49f7:/app# python3 - <<'PY'
+[?2004l[?2004h> import json,glob,os
+[?2004l[?2004h> files=sorted(glob.glob('/app/data/smooth/*.json'))
+[?2004l[?2004h> print('smooth files',len(files))
+[?2004l[?2004h> if files:
+[?2004l[?2004h>   p=files[0]
+[?2004l[?2004h>   j=json.load(open(p))
+[?2004l[?2004h>   print('sample',os.path.basename(p), 'keys',j.keys())
+[?2004l[?2004h>   print('timesteps',len(j['timesteps']))
+[?2004l[?2004h>   print('first',j['timesteps'][0])
+[?2004l[?2004h> PY
+[?2004lsmooth files 0
+[?2004hroot@b836ad0a49f7:/app# cat > /app/src/smooth.cpp <<'EOF'
+[?2004liled to open file for write: " + tmp_path.string());
+        }
+        ofs << j.dump(2) << "\n";
+        if (!ofs) {
+            throw std::runtime_error("failed writing file: " + tmp_path.string());
+        }
+    }
+
+    std::error_code ec;
+    fs::rename(tmp_path, final_path, ec);
+    if (ec) {
+        fs::remove(final_path, ec);
+        ec.clear();
+        fs::rename(tmp_path, final_path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+        }
+    }
+}
+
+bool is_run_file(const fs::path &p) {
+    if (!p.has_filename()) return false;
+    const auto name = p.filename().string();
+    if (name == "manifest.json") return false;
+    if (p.extension() != ".json") return false;
+    if (name.rfind("run_", 0) != 0) return false;
+    return true;
+}
+
+}  // namespace
+
+int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+    try {
+        const fs::path cache_path(cache_dir);
+        const fs::path out_path(out_dir);
+        fs::cr[?2004h> #include "kalman_analyzer/smooth.hpp"
+[?2004l[?2004h> 
+[?2004lp[?2004h> #include "kalman_analyzer/kalman.hpp"
+[?2004l[?2004h> #include "kalman_analyzer/util.hpp"
+[?2004l[?2004h> 
+[?2004l[?2004h> #include <cmath>
+[?2004l[?2004h> #include <filesystem>
+[?2004l[?2004h> #include <fstream>
+[?2004l[?2004h> #include <iostream>
+[?2004l[?2004h> #include <stdexcept>
+[?2004l[?2004h> #include <string>
+[?2004l[?2004h> #include <vector>
+[?2004l[?2004h> 
+[?2004l [?2004h> #include <nlohmann/json.hpp>
+[?2004l[?2004h> 
+[?2004l[?2004h> namespace kalman_analyzer {
+[?2004l[?2004h> namespace {
+[?2004l[?2004h> 
+[?2004l[?2004h> namespace fs = std::filesystem;
+[?2004l[?2004h> 
+[?2004lc[?2004h> struct Vec2 {
+[?2004l[?2004h>     double v0{};
+[?2004l[?2004h>     double v1{};
+[?2004l[?2004h> };
+[?2004l[?2004h> 
+[?2004l[?2004h> struct Mat2 {
+[?2004l[?2004h>     // Row-major: [ a00 a01 ; a10 a11 ]
+[?2004l[?2004h>     double a00{};
+[?2004l[?2004h>     double a01{};
+[?2004l[?2004h>     double a10{};
+[?2004l[?2004h>     double a11{};
+[?2004l[?2004h> };
+[?2004l[?2004h> 
+[?2004l[?2004h> inline Vec2 v_add(const Vec2 &a, const Vec2 &b) { return {a.v0 + b.v0, a.v1 + b.v1}; }
+[?2004l[?2004h> inline Vec2 v_sub(const Vec2 &a, const Vec2 &b) { return {a.v0 - b.v0, a.v1 - b.v1}; }
+[?2004l[?2004h> 
+[?2004l[?2004h> inline Vec2 mv_mul(const Mat2 &A, const Vec2 &x) {
+[?2004l[?2004h>     return {A.a00 * x.v0 + A.a01 * x.v1, A.a10 * x.v0 + A.a11 * x.v1};
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> inline Mat2 m_add(const Mat2 &A, const Mat2 &B) {
+[?2004l[?2004h>     return {A.a00 + B.a00, A.a01 + B.a01, A.a10 + B.a10, A.a11 + B.a11};
+[?2004l[?2004h> }
+[?2004l[?2004h> inline Mat2 m_sub(const Mat2 &A, const Mat2 &B) {
+[?2004l[?2004h>     return {A.a00 - B.a00, A.a01 - B.a01, A.a10 - B.a10, A.a11 - B.a11};
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> inline Mat2 mm_mul(const Mat2 &A, const Mat2 &B) {
+[?2004l[?2004h>     return {
+[?2004l[?2004h>         A.a00 * B.a00 + A.a01 * B.a10,
+[?2004l[?2004h>         A.a00 * B.a01 + A.a01 * B.a11,
+[?2004l[?2004h>         A.a10 * B.a00 + A.a11 * B.a10,
+[?2004l[?2004h>         A.a10 * B.a01 + A.a11 * B.a11,
+[?2004l[?2004h>     };
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> inline Mat2 m_T(const Mat2 &A) { return {A.a00, A.a10, A.a01, A.a11}; }
+[?2004l[?2004h> 
+[?2004l[?2004h> inline Mat2 m_inv(const Mat2 &A) {
+[?2004l[?2004h>     const double det = A.a00 * A.a11 - A.a01 * A.a10;
+[?2004l[?2004h>     if (!(std::isfinite(det)) || std::abs(det) < 1e-18) {
+[?2004l[?2004h>         throw std::runtime_error("singular 2x2 matrix inverse");
+[?2004l[?2004h>     }
+[?2004l[?2004h>     const double inv_det = 1.0 / det;
+[?2004l[?2004h>     return {A.a11 * inv_det, -A.a01 * inv_det, -A.a10 * inv_det, A.a00 * inv_det};
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+[?2004l[?2004h>     const fs::path tmp_path = final_path.string() + ".tmp";
+[?2004l[?2004h>     {
+[?2004l[?2004h>         std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+[?2004l[?2004h>         if (!ofs) {
+[?2004l[?2004h>             throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+[?2004l[?2004h>         }
+[?2004l[?2004h>         ofs << j.dump(2) << "\n";
+[?2004l[?2004h>         if (!ofs) {
+[?2004l[?2004h>             throw std::runtime_error("failed writing file: " + tmp_path.string());
+[?2004l[?2004h>         }
+[?2004l[?2004h>     }
+[?2004l[?2004h> 
+[?2004l[?2004h>     std::error_code ec;
+[?2004l[?2004h>     fs::rename(tmp_path, final_path, ec);
+[?2004l[?2004h>     if (ec) {
+[?2004l[?2004h>         fs::remove(final_path, ec);
+[?2004l[?2004h>         ec.clear();
+[?2004l[?2004h>         fs::rename(tmp_path, final_path, ec);
+[?2004l[?2004h>         if (ec) {
+[?2004l[?2004h>             throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+[?2004l[?2004h>         }
+[?2004lM[?2004h>     }
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> bool is_run_file(const fs::path &p) {
+[?2004l[?2004h>     if (!p.has_filename()) return false;
+[?2004l[?2004h>     const auto name = p.filename().string();
+[?2004l[?2004h>     if (name == "manifest.json") return false;
+[?2004l[?2004h>     if (p.extension() != ".json") return false;
+[?2004l[?2004h>     if (name.rfind("run_", 0) != 0) return false;
+[?2004l[?2004h>     return true;
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> }  // namespace
+[?2004l[?2004h> 
+[?2004l[?2004h> int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+[?2004l[?2004h>     try {
+[?2004l[?2004h>         const fs::path cache_path(cache_dir);
+[?2004l[?2004h>         const fs::path out_path(out_dir);
+[?2004l[?2004h>         fs::create_directories(out_path);
+[?2004l[?2004h> 
+[?2004l[?2004h>         std::vector<fs::path> run_files;
+[?2004l[?2004h>         for (const auto &ent : fs::directory_iterator(cache_path)) {
+[?2004l[?2004h>             if (!ent.is_regular_file()) continue;
+[?2004l[?2004h>             if (!is_run_file(ent.path())) continue;
+[?2004l[?2004h>             run_files.push_back(ent.path());
+[?2004l[?2004h>         }
+[?2004l[?2004h> 
+[?2004li[?2004h>         for (const auto &run_file : run_files) {
+[?2004l[?2004h>             std::ifstream ifs(run_file);
+[?2004l[?2004h>             if (!ifs) {
+[?2004l[?2004h>                 throw std::runtime_error("failed to open cache file: " + run_file.string());
+[?2004l[?2004h>             }
+[?2004l[?2004h>             const auto cached = nlohmann::json::parse(ifs);
+[?2004l[?2004h> 
+[?2004l[?2004h>             const Meta meta = meta_from_json(cached.at("meta"));
+[?2004l[?2004h>             const auto &series = cached.at("series");
+[?2004l[?2004h>             const auto &t_arr = series.at("t");
+[?2004l[?2004h>             const auto &y_arr = series.at("y");
+[?2004l[?2004h> 
+[?2004l[?2004h>             if (!t_arr.is_array() || !y_arr.is_array()) {
+[?2004l[?2004h>                 throw std::runtime_error("series.t or series.y is not an array in: " + run_file.string());
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             const int n = meta.n_timesteps;
+[?2004l[?2004h>             if (n < 1) {
+[?2004l[?2004h>                 throw std::runtime_error("n_timesteps must be positive in: " + run_file.string());
+[?2004l[?2004h>             }
+[?2004l[?2004h>             if (static_cast<int>(t_arr.size()) != n || static_cast<int>(y_arr.size()) != n) {
+[?2004l[?2004h>                 throw std::runtime_error("series length mismatch in: " + run_file.string());
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             const double dt = meta.dt;
+[?2004l[?2004h>             const double q = meta.q_process;
+[?2004l[?2004h>             const double r = meta.r_measurement;
+[?2004l[?2004h> 
+[?2004l[?2004h>             const Mat2 F{1.0, dt, 0.0, 1.0};
+[?2004l[?2004h> 
+[?2004l[?2004h>             const double dt2 = dt * dt;
+[?2004l[?2004h>             const double dt3 = dt2 * dt;
+[?2004l[?2004h>             const double dt4 = dt2 * dt2;
+[?2004l[?2004h>             const Mat2 Q{q * (dt4 / 4.0), q * (dt3 / 2.0), q * (dt3 / 2.0), q * (dt2)};
+[?2004l[?2004h> 
+[?2004l[?2004h>             std::vector<Vec2> x_pred(n), x_filt(n);
+[?2004l[?2004h>             std::vector<Mat2> P_pred(n), P_filt(n);
+[?2004l[?2004h> 
+[?2004l[?2004h>             Vec2 x{meta.x0_position, meta.x0_velocity};
+[?2004l[?2004h>             Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
+[?2004l[?2004h> 
+[?2004l[?2004h>             for (int k = 0; k < n; ++k) {
+[?2004l[?2004h>                 // Predict
+[?2004l[?2004h>                 const Vec2 xp = mv_mul(F, x);
+[?2004l[?2004h>                 const Mat2 Pp = m_add(mm_mul(mm_mul(F, P), m_T(F)), Q);
+[?2004l[?2004h> 
+[?2004l[?2004h>                 x_pred[k] = xp;
+[?2004l[?2004h>                 P_pred[k] = Pp;
+[?2004l[?2004h> 
+[?2004l[?2004h>                 // Update with scalar measurement: y = position + noise
+[?2004l[?2004h>                 const double y = y_arr.at(k).get<double>();
+[?2004l[?2004h>                 const double innov = y - xp.v0;
+[?2004l[?2004h> 
+[?2004l[?2004h>                 // S = P00 + R
+[?2004l[?2004h>                 const double S = Pp.a00 + r;
+[?2004l[?2004h>                 if (!(std::isfinite(S)) || std::abs(S) < 1e-18) {
+[?2004l[?2004h>                     throw std::runtime_error("invalid innovation covariance");
+[?2004l[?2004h>                 }
+[?2004l[?2004h> 
+[?2004l[?2004h>                 // K = [P00; P10] / S
+[?2004l[?2004h>                 const double K0 = Pp.a00 / S;
+[?2004l[?2004h>                 const double K1 = Pp.a10 / S;
+[?2004l[?2004h> 
+[?2004l[?2004h>                 // x_filt = xp + K*innov
+[?2004l[?2004h>                 x = {xp.v0 + K0 * innov, xp.v1 + K1 * innov};
+[?2004l[?2004h> 
+[?2004l[?2004h>                 // Joseph stabilized covariance update
+[?2004l[?2004h>                 // I-KH where H=[1 0]
+[?2004l[?2004h>                 const Mat2 I_KH{1.0 - K0, 0.0, -K1, 1.0};
+[?2004l[?2004h>                 Mat2 Pf = mm_mul(mm_mul(I_KH, Pp), m_T(I_KH));
+[?2004l[?2004h>                 const Mat2 KRKt{K0 * r * K0, K0 * r * K1, K1 * r * K0, K1 * r * K1};
+[?2004l[?2004h>                 Pf = m_add(Pf, KRKt);
+[?2004l[?2004h> 
+[?2004l[?2004h>                 x_filt[k] = x;
+[?2004l[?2004h>                 P_filt[k] = Pf;
+[?2004l[?2004h>                 P = Pf;
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             std::vector<Vec2> x_smooth(n);
+[?2004l[?2004h>             std::vector<Mat2> P_smooth(n);
+[?2004l[?2004h>             x_smooth[n - 1] = x_filt[n - 1];
+[?2004l[?2004h>             P_smooth[n - 1] = P_filt[n - 1];
+[?2004l[?2004h> 
+[?2004l[?2004h>             for (int k = n - 2; k >= 0; --k) {
+[?2004l[?2004h>                 const Mat2 Ck = mm_mul(mm_mul(P_filt[k], m_T(F)), m_inv(P_pred[k + 1]));
+[?2004l[?2004h>                 x_smooth[k] = v_add(x_filt[k], mv_mul(Ck, v_sub(x_smooth[k + 1], x_pred[k + 1])));
+[?2004l[?2004h>                 P_smooth[k] = m_add(P_filt[k], mm_mul(mm_mul(Ck, m_sub(P_smooth[k + 1], P_pred[k + 1])), m_T(Ck)));
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             nlohmann::json out = nlohmann::json::object();
+[?2004l[?2004h>             out["run_id"] = meta.run_id;
+[?2004l[?2004h>             out["sample_rate_hz"] = meta.sample_rate_hz;
+[?2004l[?2004h> 
+[?2004l[?2004h>             nlohmann::json steps = nlohmann::json::array();
+[?2004l[?2004h>             for (int k = 0; k < n; ++k) {
+[?2004l[?2004h>                 nlohmann::json st = nlohmann::json::object();
+[?2004l[?2004h>                 st["t"] = t_arr.at(k).get<double>();
+[?2004l[?2004h>                 st["y"] = y_arr.at(k).get<double>();
+[?2004l[?2004h>                 st["position"] = x_smooth[k].v0;
+[?2004l[?2004h>                 st["velocity"] = x_smooth[k].v1;
+[?2004l[?2004h>                 st["position_std"] = std::sqrt(std::max(0.0, P_smooth[k].a00));
+[?2004l[?2004h>                 st["velocity_std"] = std::sqrt(std::max(0.0, P_smooth[k].a11));
+[?2004l[?2004h>                 steps.push_back(st);
+[?2004l[?2004h>             }
+[?2004l[?2004h>             out["timesteps"] = steps;
+[?2004l[?2004h> 
+[?2004l[?2004h>             const nlohmann::json rounded = round_json6(out);
+[?2004l[?2004h>             write_json_file_atomic(out_path / (meta.run_id + ".json"), rounded);
+[?2004l[?2004h>         }
+[?2004l[?2004h> 
+[?2004l[?2004h>         return 0;
+[?2004l[?2004h>     } catch (const std::exception &e) {
+[?2004l[?2004h>         std::cerr << "smooth failed: " << e.what() << "\n";
+[?2004l[?2004h>         return 1;
+[?2004l[?2004h>     }
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> }  // namespace kalman_analyzer
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@b836ad0a49f7:/app# cmake --build /app/build -j"$(nproc)"
+[?2004l[ 12%] [32mBuilding CXX object CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o[0m
+[ 25%] [32m[1mLinking CXX executable kalman_analyzer[0m
+[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# rm -rf /app/data/smooth/*
+[?2004l[?2004hroot@b836ad0a49f7:/app# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+[?2004l[?2004hroot@b836ad0a49f7:/app# ls -la /app/data/cache | head -n 20
+[?2004ltotal 20
+drwxr-xr-x 2 root root  114 May 26 11:39 .
+drwxrwxrwx 5 root root   70 May 26 11:39 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/data/smooth | head -n 20
+[?2004ltotal 48
+drwxrwxrwx 2 root root    93 May 26 11:40 .
+drwxrwxrwx 5 root root    70 May 26 11:39 ..
+-rw-r--r-- 1 root root 10207 May 26 11:40 run_alpha.json
+-rw-r--r-- 1 root root 10252 May 26 11:40 run_beta.json
+-rw-r--r-- 1 root root 10226 May 26 11:40 run_delta.json
+-rw-r--r-- 1 root root 10326 May 26 11:40 run_gamma.json
+[?2004hroot@b836ad0a49f7:/app# python3 - <<'PY'
+[?2004l[?2004h> import json,glob,os
+[?2004l[?2004h> files=sorted(glob.glob('/app/data/smooth/*.json'))
+[?2004l[?2004h> print('smooth files',len(files))
+[?2004l[?2004h> if files:
+[?2004l[?2004h>   p=files[0]
+[?2004l[?2004h>   j=json.load(open(p))
+[?2004l[?2004h>   print('sample',os.path.basename(p))
+[?2004l[?2004h>   print('run_id',j.get('run_id'))
+[?2004l[?2004h>   print('sample_rate_hz',j.get('sample_rate_hz'))
+[?2004l[?2004h>   print('timesteps',len(j.get('timesteps',[])))
+[?2004l[?2004h>   print('first',j['timesteps'][0])
+[?2004l[?2004h> PY
+[?2004lsmooth files 4
+sample run_alpha.json
+run_id run_alpha
+sample_rate_hz 10.0
+timesteps 60
+first {'position': -0.117853, 'position_std': 0.158384, 't': 0.0, 'velocity': 0.26764, 'velocity_std': 0.076107, 'y': -0.085245}
+[?2004hroot@b836ad0a49f7:/app# rm -rf /app/data/cache_fetch_test && mkdir -p /app/data/cache_fetch_test
+[?2004l[?2004hroot@b836ad0a49f7:/app# cat /app/data/cache/manifest.json
+[?2004l{
+  "api_version": "v1",
+  "fetched_at_utc": "2026-05-26T11:39:32Z",
+  "run_count": 4,
+  "run_ids": [
+    "run_alpha",
+    "run_beta",
+    "run_delta",
+    "run_gamma"
+  ],
+  "seed": 42
+}
+[?2004hroot@b836ad0a49f7:/app# /app/build/kalman_analyzer fetch --base-url http://localhost:8080 --out-dir /app/data/cache_fetch_test
+[?2004lfetch failed: curl perform failed
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/data/cache_fetch_test | head -n 20
+[?2004ltotal 0
+drwxr-xr-x 2 root root  6 May 26 11:41 .
+drwxrwxrwx 6 root root 94 May 26 11:41 ..
+[?2004hroot@b836ad0a49f7:/app# python3 - <<'PY'
+[?2004l[?2004h> import json,glob
+[?2004l[?2004h> j=json.load(open('/app/data/smooth/run_alpha.json'))
+[?2004l[?2004h> # check formatting by printing with repr of a few floats
+[?2004l[?2004h> print(j['sample_rate_hz'])
+[?2004l[?2004h> print(j['timesteps'][0]['t'], j['timesteps'][0]['y'])
+[?2004l[?2004h> print(j['timesteps'][0]['position'], j['timesteps'][0]['velocity'])
+[?2004l[?2004h> PY
+[?2004l10.0
+0.0 -0.085245
+-0.117853 0.26764
+[?2004hroot@b836ad0a49f7:/app# head -n 30 /app/data/smooth/run_alpha.json
+[?2004l{
+  "run_id": "run_alpha",
+  "sample_rate_hz": 10.0,
+  "timesteps": [
+    {
+      "position": -0.117853,
+      "position_std": 0.158384,
+      "t": 0.0,
+      "velocity": 0.26764,
+      "velocity_std": 0.076107,
+      "y": -0.085245
+    },
+    {
+      "position": -0.091084,
+      "position_std": 0.153112,
+      "t": 0.1,
+      "velocity": 0.26774,
+      "velocity_std": 0.074849,
+      "y": -0.087291
+    },
+    {
+      "position": -0.064305,
+      "position_std": 0.148024,
+      "t": 0.2,
+      "velocity": 0.267844,
+      "velocity_std": 0.07358,
+      "y": -0.035855
+    },
+    {
+      "position": -0.037515,
+[?2004hroot@b836ad0a49f7:/app# ls -la
+[?2004ltotal 4
+drwxrwxrwx 13 root root 184 May 26 11:37 .
+drwxr-xr-x 21 root root 314 May 26 11:41 ..
+-rwxrwxrwx  1 root root 463 May 26 11:36 CMakeLists.txt
+drwxrwxrwx  3 root root 112 May 26 11:40 build
+drwxrwxrwx  2 root root  56 May 26 11:36 config
+drwxrwxrwx  6 root root  94 May 26 11:41 data
+drwxrwxrwx  2 root root  77 May 26 11:36 docs
+drwxrwxrwx  2 root root  57 May 26 11:36 examples
+drwxrwxrwx  3 root root  29 May 26 11:36 include
+drwxrwxrwx  3 root root  49 May 26 11:36 lab_api
+drwxrwxrwx  2 root root   6 May 26 11:37 output
+drwxrwxrwx  2 root root  24 May 26 11:36 scripts
+drwxrwxrwx  2 root root 125 May 26 11:36 src
+drwxrwxrwx  3 root root  22 May 26 11:36 third_party
+[?2004hroot@b836ad0a49f7:/app# find . -maxdepth 4 -type f -name "Cargo.toml" -o -name "go.mod" -o -name "package.json" -o -name "Makefile" -o -name "CMakeLists.txt"
+[?2004l./CMakeLists.txt
+./build/Makefile
+[?2004hroot@b836ad0a49f7:/app# find . -maxdepth 4 -type f -iname "*kalman*" -o -iname "*analy*" | head
+[?2004l./build/CMakeFiles/kalman_analyzer.dir
+./build/kalman_analyzer
+./include/kalman_analyzer
+./include/kalman_analyzer/kalman.hpp
+./src/kalman.cpp
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/build || true
+[?2004ltotal 340
+drwxrwxrwx  3 root root    112 May 26 11:40 .
+drwxrwxrwx 13 root root    184 May 26 11:37 ..
+-rwxrwxrwx  1 root root  13469 May 26 11:37 CMakeCache.txt
+drwxrwxrwx  5 root root    244 May 26 11:40 CMakeFiles
+-rw-r--r--  1 root root  10121 May 26 11:39 Makefile
+-rwxrwxrwx  1 root root   1591 May 26 11:37 cmake_install.cmake
+-rwxr-xr-x  1 root root 311784 May 26 11:40 kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# /app/build/kalman_analyzer --help 2>/dev/null || true
+[?2004l[?2004hroot@b836ad0a49f7:/app# find . -maxdepth 4 -type f \( -name "main.rs" -o -name "lib.rs" -o -name "*.go" -o -name "*.py" \) | head -n 50
+[?2004l./lab_api/app.py
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,220p' src/kalman.cpp
+[?2004l#include "kalman_analyzer/kalman.hpp"
+
+namespace kalman_analyzer {
+
+Meta meta_from_json(const nlohmann::json &meta) {
+    Meta m;
+    m.run_id = meta.at("run_id").get<std::string>();
+    m.sample_rate_hz = meta.at("sample_rate_hz").get<double>();
+    m.dt = meta.at("dt").get<double>();
+    m.q_process = meta.at("q_process").get<double>();
+    m.r_measurement = meta.at("r_measurement").get<double>();
+    m.x0_position = meta.at("x0_position").get<double>();
+    m.x0_velocity = meta.at("x0_velocity").get<double>();
+    m.p0_position_variance = meta.at("p0_position_variance").get<double>();
+    m.p0_velocity_variance = meta.at("p0_velocity_variance").get<double>();
+    m.n_timesteps = meta.at("n_timesteps").get<int>();
+    return m;
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '220,520p' src/kalman.cpp
+[?2004l[?2004hroot@b836ad0a49f7:/app# ls -la /app/data
+[?2004ltotal 4
+drwxrwxrwx  6 root root  94 May 26 11:41 .
+drwxrwxrwx 13 root root 184 May 26 11:37 ..
+-rwxrwxrwx  1 root root 103 May 26 11:36 README.md
+drwxr-xr-x  2 root root 114 May 26 11:41 cache
+drwxr-xr-x  2 root root   6 May 26 11:41 cache_fetch_test
+drwxr-xr-x  2 root root 114 May 26 11:39 ref_cache_m1
+drwxr-xr-x  2 root root  93 May 26 11:41 smooth
+[?2004hroot@b836ad0a49f7:/app# find /app/data -maxdepth 2 -type f | sed 's#/app/data/##' | sort | head -n 200
+[?2004lREADME.md
+cache/manifest.json
+cache/run_alpha.json
+cache/run_beta.json
+cache/run_delta.json
+cache/run_gamma.json
+ref_cache_m1/manifest.json
+ref_cache_m1/run_alpha.json
+ref_cache_m1/run_beta.json
+ref_cache_m1/run_delta.json
+ref_cache_m1/run_gamma.json
+smooth/run_alpha.json
+smooth/run_beta.json
+smooth/run_delta.json
+smooth/run_gamma.json
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/data/cache | head
+[?2004ltotal 20
+drwxr-xr-x 2 root root  114 May 26 11:41 .
+drwxrwxrwx 6 root root   94 May 26 11:41 ..
+-rw-r--r-- 1 root root  188 May 26 11:41 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:41 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:41 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:41 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:41 run_gamma.json
+[?2004hroot@b836ad0a49f7:/app# ls -la /app/data/smooth | head
+[?2004ltotal 48
+drwxr-xr-x 2 root root    93 May 26 11:41 .
+drwxrwxrwx 6 root root    94 May 26 11:41 ..
+-rw-r--r-- 1 root root 10207 May 26 11:41 run_alpha.json
+-rw-r--r-- 1 root root 10252 May 26 11:41 run_beta.json
+-rw-r--r-- 1 root root 10226 May 26 11:41 run_delta.json
+-rw-r--r-- 1 root root 10326 May 26 11:41 run_gamma.json
+[?2004hroot@b836ad0a49f7:/app# python3 - <<'PY'
+[?2004l[?2004h> import json,glob
+[?2004l[?2004h> for p in sorted(glob.glob('/app/data/cache/run_*.json'))[:2]:
+[?2004l[?2004h>   print('---',p)
+[?2004l[?2004h>   with open(p) as f: j=json.load(f)
+[?2004l[?2004h>   print(j.keys())
+[?2004l[?2004h>   print('series keys', j.get('series',{}).keys())
+[?2004l[?2004h>   print('len t', len(j.get('series',{}).get('t',[])), 'len y', len(j.get('series',{}).get('y',[])))
+[?2004l[?2004h> PY
+[?2004l--- /app/data/cache/run_alpha.json
+dict_keys(['fetched_at_utc', 'meta', 'run_id', 'series'])
+series keys dict_keys(['t', 'y'])
+len t 60 len y 60
+--- /app/data/cache/run_beta.json
+dict_keys(['fetched_at_utc', 'meta', 'run_id', 'series'])
+series keys dict_keys(['t', 'y'])
+len t 60 len y 60
+[?2004hroot@b836ad0a49f7:/app# python3 - <<'PY'
+[?2004l[?2004h> import json,glob
+[?2004l[?2004h> for p in sorted(glob.glob('/app/data/smooth/run_*.json'))[:2]:
+[?2004l[?2004h>   print('---',p)
+[?2004l[?2004h>   with open(p) as f: j=json.load(f)
+[?2004l[?2004h>   print(j.keys())
+[?2004l[?2004h>   ts=j.get('timesteps',[])
+[?2004l[?2004h>   print('timesteps', len(ts))
+[?2004l[?2004h>   if ts:
+[?2004l[?2004h>     print('timestep keys', ts[0].keys())
+[?2004l[?2004h>     print('position example', ts[0].get('position'))
+[?2004l[?2004h> PY
+[?2004l--- /app/data/smooth/run_alpha.json
+dict_keys(['run_id', 'sample_rate_hz', 'timesteps'])
+timesteps 60
+timestep keys dict_keys(['position', 'position_std', 't', 'velocity', 'velocity_std', 'y'])
+position example -0.117853
+--- /app/data/smooth/run_beta.json
+dict_keys(['run_id', 'sample_rate_hz', 'timesteps'])
+timesteps 60
+timestep keys dict_keys(['position', 'position_std', 't', 'velocity', 'velocity_std', 'y'])
+position example 2.008646
+[?2004hroot@b836ad0a49f7:/app# find src -maxdepth 2 -type f -print
+[?2004lsrc/fetch.cpp
+src/http.cpp
+src/kalman.cpp
+src/main.cpp
+src/report.cpp
+src/smooth.cpp
+src/util.cpp
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/main.cpp 2>/dev/null || true
+[?2004l#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+        << "Usage:\n"
+        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+}
+
+std::string flag_value(int argc, char **argv, const std::string &flag) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (flag == argv[i]) {
+            return argv[i + 1];
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        usage();
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "fetch") {
+        const auto base = flag_value(argc, argv, "--base-url");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (base.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_fetch(base, out);
+    }
+    if (cmd == "smooth") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (cache.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_smooth(cache, out);
+    }
+    if (cmd == "report") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+[?2004hroot@b836ad0a49f7:/app# grep -RIn "subcommand\|report\|smooth\|cache\|manifest\|argv" src include | head -n 200
+[?2004lsrc/fetch.cpp:87:        expected_files.insert("manifest.json");
+src/fetch.cpp:107:        nlohmann::json manifest = nlohmann::json::object();
+src/fetch.cpp:108:        manifest["fetched_at_utc"] = fetched_at;
+src/fetch.cpp:109:        manifest["api_version"] = api_version;
+src/fetch.cpp:110:        manifest["seed"] = seed;
+src/fetch.cpp:111:        manifest["run_count"] = static_cast<int>(run_ids.size());
+src/fetch.cpp:112:        manifest["run_ids"] = run_ids;
+src/fetch.cpp:113:        write_json_file_atomic(out_path / "manifest.json", manifest);
+src/fetch.cpp:115:        // Hygiene: after successful fetch, keep only manifest + per-run files.
+src/main.cpp:5:#include "kalman_analyzer/report.hpp"
+src/main.cpp:6:#include "kalman_analyzer/smooth.hpp"
+src/main.cpp:14:        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+src/main.cpp:15:        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+src/main.cpp:18:std::string flag_value(int argc, char **argv, const std::string &flag) {
+src/main.cpp:20:        if (flag == argv[i]) {
+src/main.cpp:21:            return argv[i + 1];
+src/main.cpp:29:int main(int argc, char **argv) {
+src/main.cpp:34:    const std::string cmd = argv[1];
+src/main.cpp:36:        const auto base = flag_value(argc, argv, "--base-url");
+src/main.cpp:37:        const auto out = flag_value(argc, argv, "--out-dir");
+src/main.cpp:44:    if (cmd == "smooth") {
+src/main.cpp:45:        const auto cache = flag_value(argc, argv, "--cache-dir");
+src/main.cpp:46:        const auto out = flag_value(argc, argv, "--out-dir");
+src/main.cpp:47:        if (cache.empty() || out.empty()) {
+src/main.cpp:51:        return kalman_analyzer::run_smooth(cache, out);
+src/main.cpp:53:    if (cmd == "report") {
+src/main.cpp:54:        const auto cache = flag_value(argc, argv, "--cache-dir");
+src/main.cpp:55:        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+src/main.cpp:56:        const auto out = flag_value(argc, argv, "--out");
+src/main.cpp:57:        if (cache.empty() || smooth.empty() || out.empty()) {
+src/main.cpp:61:        return kalman_analyzer::run_report(cache, smooth, out);
+src/report.cpp:1:#include "kalman_analyzer/report.hpp"
+src/report.cpp:7:int run_report(const std::string &, const std::string &, const std::string &) {
+src/report.cpp:8:    std::cerr << "report not implemented\n";
+src/smooth.cpp:1:#include "kalman_analyzer/smooth.hpp"
+src/smooth.cpp:96:    if (name == "manifest.json") return false;
+src/smooth.cpp:104:int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+src/smooth.cpp:106:        const fs::path cache_path(cache_dir);
+src/smooth.cpp:111:        for (const auto &ent : fs::directory_iterator(cache_path)) {
+src/smooth.cpp:120:                throw std::runtime_error("failed to open cache file: " + run_file.string());
+src/smooth.cpp:122:            const auto cached = nlohmann::json::parse(ifs);
+src/smooth.cpp:124:            const Meta meta = meta_from_json(cached.at("meta"));
+src/smooth.cpp:125:            const auto &series = cached.at("series");
+src/smooth.cpp:195:            std::vector<Vec2> x_smooth(n);
+src/smooth.cpp:196:            std::vector<Mat2> P_smooth(n);
+src/smooth.cpp:197:            x_smooth[n - 1] = x_filt[n - 1];
+src/smooth.cpp:198:            P_smooth[n - 1] = P_filt[n - 1];
+src/smooth.cpp:202:                x_smooth[k] = v_add(x_filt[k], mv_mul(Ck, v_sub(x_smooth[k + 1], x_pred[k + 1])));
+src/smooth.cpp:203:                P_smooth[k] = m_add(P_filt[k], mm_mul(mm_mul(Ck, m_sub(P_smooth[k + 1], P_pred[k + 1])), m_T(Ck)));
+src/smooth.cpp:215:                st["position"] = x_smooth[k].v0;
+src/smooth.cpp:216:                st["velocity"] = x_smooth[k].v1;
+src/smooth.cpp:217:                st["position_std"] = std::sqrt(std::max(0.0, P_smooth[k].a00));
+src/smooth.cpp:218:                st["velocity_std"] = std::sqrt(std::max(0.0, P_smooth[k].a11));
+src/smooth.cpp:229:        std::cerr << "smooth failed: " << e.what() << "\n";
+include/kalman_analyzer/report.hpp:7:int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+include/kalman_analyzer/smooth.hpp:7:int run_smooth(const std::string &cache_dir, const std::string &out_dir);
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/cli.cpp 2>/dev/null || true
+[?2004l[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/analyzer.cpp 2>/dev/null || true
+[?2004l[?2004hroot@b836ad0a49f7:/app# find include -type f -maxdepth 3 -print
+[?2004lfind: warning: you have specified the global option -maxdepth after the argument -type, but global options are not positional, i.e., -maxdepth affects tests specified before it as well as those specified after it.  Please specify global options before other arguments.
+include/kalman_analyzer/fetch.hpp
+include/kalman_analyzer/http.hpp
+include/kalman_analyzer/kalman.hpp
+include/kalman_analyzer/report.hpp
+include/kalman_analyzer/smooth.hpp
+include/kalman_analyzer/util.hpp
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' include/kalman_analyzer/kalman.hpp
+[?2004l#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+struct Meta {
+    std::string run_id;
+    double sample_rate_hz{};
+    double dt{};
+    double q_process{};
+    double r_measurement{};
+    double x0_position{};
+    double x0_velocity{};
+    double p0_position_variance{};
+    double p0_velocity_variance{};
+    int n_timesteps{};
+};
+
+Meta meta_from_json(const nlohmann::json &meta);
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,200p' include/kalman_analyzer/report.hpp
+[?2004l#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+               const std::string &out_path);
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# find src -maxdepth 1 -type f -name "*.cpp" -print
+[?2004lsrc/fetch.cpp
+src/http.cpp
+src/kalman.cpp
+src/main.cpp
+src/report.cpp
+src/smooth.cpp
+src/util.cpp
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/report.cpp 2>/dev/null || true
+[?2004l#include "kalman_analyzer/report.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &, const std::string &, const std::string &) {
+    std::cerr << "report not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/fetch.cpp 2>/dev/null || true
+[?2004l#include "kalman_analyzer/fetch.hpp"
+
+#include "kalman_analyzer/http.hpp"
+#include "kalman_analyzer/util.hpp"
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+namespace kalman_analyzer {
+namespace {
+
+namespace fs = std::filesystem;
+
+std::string join_url(const std::string &base, const std::string &path) {
+    if (base.empty()) return path;
+    if (!path.empty() && path[0] == '/') {
+        if (!base.empty() && base.back() == '/') {
+            return base.substr(0, base.size() - 1) + path;
+        }
+        return base + path;
+    }
+    if (!base.empty() && base.back() == '/') return base + path;
+    return base + "/" + path;
+}
+
+void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+    const fs::path tmp_path = final_path.string() + ".tmp";
+    {
+        std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+        if (!ofs) {
+            throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+        }
+        ofs << j.dump(2) << "\n";
+        if (!ofs) {
+            throw std::runtime_error("failed writing file: " + tmp_path.string());
+        }
+    }
+
+    std::error_code ec;
+    fs::rename(tmp_path, final_path, ec);
+    if (ec) {
+        // If destination exists and rename-over isn't supported, retry after delete.
+        fs::remove(final_path, ec);
+        ec.clear();
+        fs::rename(tmp_path, final_path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+        }
+    }
+}
+
+}  // namespace
+
+int run_fetch(const std::string &base_url, const std::string &out_dir) {
+    try {
+        const fs::path out_path(out_dir);
+        fs::create_directories(out_path);
+
+        const std::string fetched_at = utc_now_iso();
+
+        const auto list_body = http_get(join_url(base_url, "/api/v1/experiments"));
+        const auto list_json = nlohmann::json::parse(list_body);
+
+        const std::string api_version = list_json.at("api_version").get<std::string>();
+        const int seed = list_json.at("seed").get<int>();
+        const auto &runs = list_json.at("runs");
+        if (!runs.is_array()) {
+            throw std::runtime_error("runs is not an array");
+        }
+
+        std::vector<std::string> run_ids;
+        run_ids.reserve(runs.size());
+        for (const auto &r : runs) {
+            run_ids.push_back(r.at("run_id").get<std::string>());
+        }
+        std::sort(run_ids.begin(), run_ids.end());
+
+        std::set<std::string> expected_files;
+        expected_files.insert("manifest.json");
+
+        for (const auto &run_id : run_ids) {
+            const auto meta_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/meta"));
+            const auto series_body = http_get(join_url(base_url, "/api/v1/experiments/" + run_id + "/series"));
+
+            const auto meta_json = nlohmann::json::parse(meta_body);
+            const auto series_json = nlohmann::json::parse(series_body);
+
+            nlohmann::json out = nlohmann::json::object();
+            out["run_id"] = run_id;
+            out["meta"] = meta_json;
+            out["series"] = series_json;
+            out["fetched_at_utc"] = fetched_at;
+
+            const std::string filename = run_id + ".json";
+            expected_files.insert(filename);
+            write_json_file_atomic(out_path / filename, out);
+        }
+
+        nlohmann::json manifest = nlohmann::json::object();
+        manifest["fetched_at_utc"] = fetched_at;
+        manifest["api_version"] = api_version;
+        manifest["seed"] = seed;
+        manifest["run_count"] = static_cast<int>(run_ids.size());
+        manifest["run_ids"] = run_ids;
+        write_json_file_atomic(out_path / "manifest.json", manifest);
+
+        // Hygiene: after successful fetch, keep only manifest + per-run files.
+        for (const auto &ent : fs::directory_iterator(out_path)) {
+            const auto name = ent.path().filename().string();
+            if (expected_files.find(name) == expected_files.end()) {
+                std::error_code ec;
+                fs::remove_all(ent.path(), ec);
+                if (ec) {
+                    throw std::runtime_error("failed to remove unexpected entry: " + ent.path().string());
+                }
+            }
+        }
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "fetch failed: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/smooth.cpp
+[?2004l#include "kalman_analyzer/smooth.hpp"
+
+#include "kalman_analyzer/kalman.hpp"
+#include "kalman_analyzer/util.hpp"
+
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+namespace kalman_analyzer {
+namespace {
+
+namespace fs = std::filesystem;
+
+struct Vec2 {
+    double v0{};
+    double v1{};
+};
+
+struct Mat2 {
+    // Row-major: [ a00 a01 ; a10 a11 ]
+    double a00{};
+    double a01{};
+    double a10{};
+    double a11{};
+};
+
+inline Vec2 v_add(const Vec2 &a, const Vec2 &b) { return {a.v0 + b.v0, a.v1 + b.v1}; }
+inline Vec2 v_sub(const Vec2 &a, const Vec2 &b) { return {a.v0 - b.v0, a.v1 - b.v1}; }
+
+inline Vec2 mv_mul(const Mat2 &A, const Vec2 &x) {
+    return {A.a00 * x.v0 + A.a01 * x.v1, A.a10 * x.v0 + A.a11 * x.v1};
+}
+
+inline Mat2 m_add(const Mat2 &A, const Mat2 &B) {
+    return {A.a00 + B.a00, A.a01 + B.a01, A.a10 + B.a10, A.a11 + B.a11};
+}
+inline Mat2 m_sub(const Mat2 &A, const Mat2 &B) {
+    return {A.a00 - B.a00, A.a01 - B.a01, A.a10 - B.a10, A.a11 - B.a11};
+}
+
+inline Mat2 mm_mul(const Mat2 &A, const Mat2 &B) {
+    return {
+        A.a00 * B.a00 + A.a01 * B.a10,
+        A.a00 * B.a01 + A.a01 * B.a11,
+        A.a10 * B.a00 + A.a11 * B.a10,
+        A.a10 * B.a01 + A.a11 * B.a11,
+    };
+}
+
+inline Mat2 m_T(const Mat2 &A) { return {A.a00, A.a10, A.a01, A.a11}; }
+
+inline Mat2 m_inv(const Mat2 &A) {
+    const double det = A.a00 * A.a11 - A.a01 * A.a10;
+    if (!(std::isfinite(det)) || std::abs(det) < 1e-18) {
+        throw std::runtime_error("singular 2x2 matrix inverse");
+    }
+    const double inv_det = 1.0 / det;
+    return {A.a11 * inv_det, -A.a01 * inv_det, -A.a10 * inv_det, A.a00 * inv_det};
+}
+
+void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+    const fs::path tmp_path = final_path.string() + ".tmp";
+    {
+        std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+        if (!ofs) {
+            throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+        }
+        ofs << j.dump(2) << "\n";
+        if (!ofs) {
+            throw std::runtime_error("failed writing file: " + tmp_path.string());
+        }
+    }
+
+    std::error_code ec;
+    fs::rename(tmp_path, final_path, ec);
+    if (ec) {
+        fs::remove(final_path, ec);
+        ec.clear();
+        fs::rename(tmp_path, final_path, ec);
+        if (ec) {
+            throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+        }
+    }
+}
+
+bool is_run_file(const fs::path &p) {
+    if (!p.has_filename()) return false;
+    const auto name = p.filename().string();
+    if (name == "manifest.json") return false;
+    if (p.extension() != ".json") return false;
+    if (name.rfind("run_", 0) != 0) return false;
+    return true;
+}
+
+}  // namespace
+
+int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+    try {
+        const fs::path cache_path(cache_dir);
+        const fs::path out_path(out_dir);
+        fs::create_directories(out_path);
+
+        std::vector<fs::path> run_files;
+        for (const auto &ent : fs::directory_iterator(cache_path)) {
+            if (!ent.is_regular_file()) continue;
+            if (!is_run_file(ent.path())) continue;
+            run_files.push_back(ent.path());
+        }
+
+        for (const auto &run_file : run_files) {
+            std::ifstream ifs(run_file);
+            if (!ifs) {
+                throw std::runtime_error("failed to open cache file: " + run_file.string());
+            }
+            const auto cached = nlohmann::json::parse(ifs);
+
+            const Meta meta = meta_from_json(cached.at("meta"));
+            const auto &series = cached.at("series");
+            const auto &t_arr = series.at("t");
+            const auto &y_arr = series.at("y");
+
+            if (!t_arr.is_array() || !y_arr.is_array()) {
+                throw std::runtime_error("series.t or series.y is not an array in: " + run_file.string());
+            }
+
+            const int n = meta.n_timesteps;
+            if (n < 1) {
+                throw std::runtime_error("n_timesteps must be positive in: " + run_file.string());
+            }
+            if (static_cast<int>(t_arr.size()) != n || static_cast<int>(y_arr.size()) != n) {
+                throw std::runtime_error("series length mismatch in: " + run_file.string());
+            }
+
+            const double dt = meta.dt;
+            const double q = meta.q_process;
+            const double r = meta.r_measurement;
+
+            const Mat2 F{1.0, dt, 0.0, 1.0};
+
+            const double dt2 = dt * dt;
+            const double dt3 = dt2 * dt;
+            const double dt4 = dt2 * dt2;
+            const Mat2 Q{q * (dt4 / 4.0), q * (dt3 / 2.0), q * (dt3 / 2.0), q * (dt2)};
+
+            std::vector<Vec2> x_pred(n), x_filt(n);
+            std::vector<Mat2> P_pred(n), P_filt(n);
+
+            Vec2 x{meta.x0_position, meta.x0_velocity};
+            Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
+
+            for (int k = 0; k < n; ++k) {
+                // Predict
+                const Vec2 xp = mv_mul(F, x);
+                const Mat2 Pp = m_add(mm_mul(mm_mul(F, P), m_T(F)), Q);
+
+                x_pred[k] = xp;
+                P_pred[k] = Pp;
+
+                // Update with scalar measurement: y = position + noise
+                const double y = y_arr.at(k).get<double>();
+                const double innov = y - xp.v0;
+
+                // S = P00 + R
+                const double S = Pp.a00 + r;
+                if (!(std::isfinite(S)) || std::abs(S) < 1e-18) {
+                    throw std::runtime_error("invalid innovation covariance");
+                }
+
+                // K = [P00; P10] / S
+                const double K0 = Pp.a00 / S;
+                const double K1 = Pp.a10 / S;
+
+                // x_filt = xp + K*innov
+                x = {xp.v0 + K0 * innov, xp.v1 + K1 * innov};
+
+                // Joseph stabilized covariance update
+                // I-KH where H=[1 0]
+                const Mat2 I_KH{1.0 - K0, 0.0, -K1, 1.0};
+                Mat2 Pf = mm_mul(mm_mul(I_KH, Pp), m_T(I_KH));
+                const Mat2 KRKt{K0 * r * K0, K0 * r * K1, K1 * r * K0, K1 * r * K1};
+                Pf = m_add(Pf, KRKt);
+
+                x_filt[k] = x;
+                P_filt[k] = Pf;
+                P = Pf;
+            }
+
+            std::vector<Vec2> x_smooth(n);
+            std::vector<Mat2> P_smooth(n);
+            x_smooth[n - 1] = x_filt[n - 1];
+            P_smooth[n - 1] = P_filt[n - 1];
+
+            for (int k = n - 2; k >= 0; --k) {
+                const Mat2 Ck = mm_mul(mm_mul(P_filt[k], m_T(F)), m_inv(P_pred[k + 1]));
+                x_smooth[k] = v_add(x_filt[k], mv_mul(Ck, v_sub(x_smooth[k + 1], x_pred[k + 1])));
+                P_smooth[k] = m_add(P_filt[k], mm_mul(mm_mul(Ck, m_sub(P_smooth[k + 1], P_pred[k + 1])), m_T(Ck)));
+            }
+
+            nlohmann::json out = nlohmann::json::object();
+            out["run_id"] = meta.run_id;
+            out["sample_rate_hz"] = meta.sample_rate_hz;
+
+            nlohmann::json steps = nlohmann::json::array();
+            for (int k = 0; k < n; ++k) {
+                nlohmann::json st = nlohmann::json::object();
+                st["t"] = t_arr.at(k).get<double>();
+                st["y"] = y_arr.at(k).get<double>();
+                st["position"] = x_smooth[k].v0;
+                st["velocity"] = x_smooth[k].v1;
+                st["position_std"] = std::sqrt(std::max(0.0, P_smooth[k].a00));
+                st["velocity_std"] = std::sqrt(std::max(0.0, P_smooth[k].a11));
+                steps.push_back(st);
+            }
+            out["timesteps"] = steps;
+
+            const nlohmann::json rounded = round_json6(out);
+            write_json_file_atomic(out_path / (meta.run_id + ".json"), rounded);
+        }
+
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "smooth failed: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/main.cpp 2>/dev/null || true
+[?2004l#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+        << "Usage:\n"
+        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+}
+
+std::string flag_value(int argc, char **argv, const std::string &flag) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (flag == argv[i]) {
+            return argv[i + 1];
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        usage();
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "fetch") {
+        const auto base = flag_value(argc, argv, "--base-url");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (base.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_fetch(base, out);
+    }
+    if (cmd == "smooth") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (cache.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_smooth(cache, out);
+    }
+    if (cmd == "report") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/app.cpp 2>/dev/null || true
+[?2004l[?2004hroot@b836ad0a49f7:/app# grep -RIn "int main\(" -n src | head
+[?2004lgrep: Unmatched ( or \(
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,220p' src/main.cpp
+[?2004l#include <iostream>
+#include <string>
+
+#include "kalman_analyzer/fetch.hpp"
+#include "kalman_analyzer/report.hpp"
+#include "kalman_analyzer/smooth.hpp"
+
+namespace {
+
+void usage() {
+    std::cerr
+        << "Usage:\n"
+        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+}
+
+std::string flag_value(int argc, char **argv, const std::string &flag) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (flag == argv[i]) {
+            return argv[i + 1];
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        usage();
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    if (cmd == "fetch") {
+        const auto base = flag_value(argc, argv, "--base-url");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (base.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_fetch(base, out);
+    }
+    if (cmd == "smooth") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto out = flag_value(argc, argv, "--out-dir");
+        if (cache.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_smooth(cache, out);
+    }
+    if (cmd == "report") {
+        const auto cache = flag_value(argc, argv, "--cache-dir");
+        const auto smooth = flag_value(argc, argv, "--smooth-dir");
+        const auto out = flag_value(argc, argv, "--out");
+        if (cache.empty() || smooth.empty() || out.empty()) {
+            usage();
+            return 2;
+        }
+        return kalman_analyzer::run_report(cache, smooth, out);
+    }
+    usage();
+    return 2;
+}
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/report.cpp
+[?2004l#include "kalman_analyzer/report.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &, const std::string &, const std::string &) {
+    std::cerr << "report not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' include/kalman_analyzer/util.hpp
+[?2004l#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+double round6(double v);
+nlohmann::json round_json6(const nlohmann::json &value);
+std::string utc_now_iso();
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,260p' src/util.cpp 2>/dev/null || true
+[?2004l#include "kalman_analyzer/util.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+namespace kalman_analyzer {
+
+double round6(double v) {
+    return std::round(v * 1e6) / 1e6;
+}
+
+nlohmann::json round_json6(const nlohmann::json &value) {
+    if (value.is_number_float() || value.is_number_integer()) {
+        return round6(value.get<double>());
+    }
+    if (value.is_array()) {
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto &item : value) {
+            arr.push_back(round_json6(item));
+        }
+        return arr;
+    }
+    if (value.is_object()) {
+        nlohmann::json obj = nlohmann::json::object();
+        for (auto it = value.begin(); it != value.end(); ++it) {
+            obj[it.key()] = round_json6(it.value());
+        }
+        return obj;
+    }
+    return value;
+}
+
+std::string utc_now_iso() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm{};
+    gmtime_r(&t, &tm);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    return oss.str();
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# ls -la src
+[?2004ltotal 36
+drwxrwxrwx  2 root root  125 May 26 11:36 .
+drwxrwxrwx 13 root root  184 May 26 11:37 ..
+-rwxrwxrwx  1 root root 4589 May 26 11:39 fetch.cpp
+-rwxrwxrwx  1 root root 1137 May 26 11:36 http.cpp
+-rwxrwxrwx  1 root root  775 May 26 11:36 kalman.cpp
+-rwxrwxrwx  1 root root 1877 May 26 11:36 main.cpp
+-rwxrwxrwx  1 root root  263 May 26 11:36 report.cpp
+-rwxrwxrwx  1 root root 8033 May 26 11:40 smooth.cpp
+-rwxrwxrwx  1 root root 1174 May 26 11:36 util.cpp
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,120p' include/kalman_analyzer/report.hpp
+[?2004l#pragma once
+
+#include <string>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+               const std::string &out_path);
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# cat src/report.cpp
+[?2004l#include "kalman_analyzer/report.hpp"
+
+#include <iostream>
+
+namespace kalman_analyzer {
+
+int run_report(const std::string &, const std::string &, const std::string &) {
+    std::cerr << "report not implemented\n";
+    return 1;
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,220p' src/util.cpp
+[?2004l#include "kalman_analyzer/util.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+namespace kalman_analyzer {
+
+double round6(double v) {
+    return std::round(v * 1e6) / 1e6;
+}
+
+nlohmann::json round_json6(const nlohmann::json &value) {
+    if (value.is_number_float() || value.is_number_integer()) {
+        return round6(value.get<double>());
+    }
+    if (value.is_array()) {
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto &item : value) {
+            arr.push_back(round_json6(item));
+        }
+        return arr;
+    }
+    if (value.is_object()) {
+        nlohmann::json obj = nlohmann::json::object();
+        for (auto it = value.begin(); it != value.end(); ++it) {
+            obj[it.key()] = round_json6(it.value());
+        }
+        return obj;
+    }
+    return value;
+}
+
+std::string utc_now_iso() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm{};
+    gmtime_r(&t, &tm);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    return oss.str();
+}
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# sed -n '1,140p' include/kalman_analyzer/util.hpp
+[?2004l#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace kalman_analyzer {
+
+double round6(double v);
+nlohmann::json round_json6(const nlohmann::json &value);
+std::string utc_now_iso();
+
+}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app# apply_patch <<'PATCH'
+[?2004l[?2004h> *** Begin Patch
+[?2004l[?2004h> *** Update File: src/report.cpp
+[?2004ljson_file(cache_path);
++            const std::string run_id = cache.at("run_id").get<std::string>();
++
++            const auto t = cache.at("series").at("t");
++            const auto y = cache.at("series").at("y");
++            const size_t n = std::min(t.size(), y.size());
++
++            const auto smooth_path =
++                std::filesystem::path(smooth_dir) / ("run_" + run_id + ".json");
++            const auto smooth = load_json_file(smooth_path);
++            const auto timesteps = smooth.at("timesteps");
++            const size_t m = timesteps.size();
++            const size_t N = std::min(n, m);
++
++            std::vector<double> residuals;
++            residuals.reserve(N);
++            for (size_t i = 0; i < N; i++) {
++                const double yi = y.at(i).get<double>();
++                const double pos = timesteps.at(i).at("position").get<double>();
++                residuals.push_back(yi - pos);
++            }
++
++            double mean = 0.0;
++            for (double r : residuals) mean +[?2004h> @@
+[?2004l[?2004h>  #include "kalman_analyzer/report.hpp"
+[?2004l[?2004h>  
+[?2004l[?2004h> -#include <iostream>
+[?2004l[?2004h> +#include "kalman_analyzer/util.hpp"
+[?2004l[?2004h> +
+[?2004l[?2004h> +#include <algorithm>
+[?2004l[?2004h> +#include <cmath>
+[?2004l[?2004h> +#include <filesystem>
+[?2004l[?2004h> +#include <fstream>
+[?2004l[?2004h> +#include <iostream>
+[?2004l[?2004h> +#include <string>
+[?2004l [?2004h> +#include <vector>
+[?2004l[?2004h> +
+[?2004l[?2004h> +#include <nlohmann/json.hpp>
+[?2004l[?2004h>  
+[?2004l[?2004h>  namespace kalman_analyzer {
+[?2004l[?2004h>  
+[?2004l[?2004h> -int run_report(const std::string &, const std::string &, const std::string &) {
+[?2004l[?2004h> -    std::cerr << "report not implemented\n";
+[?2004l[?2004h> -    return 1;
+[?2004l[?2004h> +namespace {
+[?2004l[?2004h> +
+[?2004l[?2004h> +bool is_run_cache_file(const std::filesystem::directory_entry &ent) {
+[?2004l[?2004h> +    if (!ent.is_regular_file()) return false;
+[?2004l[?2004h> +    const auto name = ent.path().filename().string();
+[?2004l[?2004h> +    return name.rfind("run_", 0) == 0 && name.size() >= 9 &&
+[?2004l[?2004h> +           name.substr(name.size() - 5) == ".json";
+[?2004l[?2004h> +}
+[?2004l[?2004h> +
+[?2004l[?2004h> +nlohmann::json load_json_file(const std::filesystem::path &p) {
+[?2004l[?2004h> +    std::ifstream in(p);
+[?2004l[?2004h> +    if (!in) {
+[?2004l[?2004h> +        throw std::runtime_error("failed to open: " + p.string());
+[?2004l[?2004h> +    }
+[?2004l[?2004h> +    nlohmann::json j;
+[?2004l[?2004h> +    in >> j;
+[?2004l[?2004h> +    return j;
+[?2004l[?2004h> +}
+[?2004l[?2004h> +
+[?2004l[?2004h> +}  // namespace
+[?2004l[?2004h> +
+[?2004l[?2004h> +int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+[?2004l[?2004h> +               const std::string &out_path) {
+[?2004l[?2004h> +    try {
+[?2004l[?2004h> +        std::vector<std::filesystem::path> cache_files;
+[?2004l[?2004h> +        for (const auto &ent : std::filesystem::directory_iterator(cache_dir)) {
+[?2004l[?2004h> +            if (is_run_cache_file(ent)) cache_files.push_back(ent.path());
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +        std::sort(cache_files.begin(), cache_files.end());
+[?2004l[?2004h> +
+[?2004l[?2004h> +        nlohmann::json runs = nlohmann::json::array();
+[?2004l[?2004h> +
+[?2004l[?2004h> +        int runs_with_anomalies = 0;
+[?2004l[?2004h> +        int total_anomaly_points = 0;
+[?2004l[?2004h> +        std::string worst_run_id;
+[?2004l[?2004h> +        double worst_max_abs_z = -1.0;
+[?2004l[?2004h> +
+[?2004l[?2004h> +        // Collect per-run objects, then sort by run_id.
+[?2004l[?2004h> +        struct RunObj {
+[?2004l[?2004h> +            std::string run_id;
+[?2004l[?2004h> +            nlohmann::json obj;
+[?2004l[?2004h> +            double max_abs_z;
+[?2004l[?2004h> +        };
+[?2004l[?2004h> +        std::vector<RunObj> run_objs;
+[?2004l[?2004h> +
+[?2004l[?2004h> +        for (const auto &cache_path : cache_files) {
+[?2004l[?2004h> +            const auto cache = load_json_file(cache_path);
+[?2004l[?2004h> +            const std::string run_id = cache.at("run_id").get<std::string>();
+[?2004l[?2004h> +
+[?2004lmm[?2004h> +            const auto t = cache.at("series").at("t");
+[?2004l[?2004h> +            const auto y = cache.at("series").at("y");
+[?2004l[?2004h> +            const size_t n = std::min(t.size(), y.size());
+[?2004l[?2004h> +
+[?2004l[?2004h> +            const auto smooth_path =
+[?2004l[?2004h> +                std::filesystem::path(smooth_dir) / ("run_" + run_id + ".json");
+[?2004l[?2004h> +            const auto smooth = load_json_file(smooth_path);
+[?2004l[?2004h> +            const auto timesteps = smooth.at("timesteps");
+[?2004l[?2004h> +            const size_t m = timesteps.size();
+[?2004l[?2004h> +            const size_t N = std::min(n, m);
+[?2004l[?2004h> +
+[?2004l[?2004h> +            std::vector<double> residuals;
+[?2004l[?2004h> +            residuals.reserve(N);
+[?2004l[?2004h> +            for (size_t i = 0; i < N; i++) {
+[?2004l[?2004h> +                const double yi = y.at(i).get<double>();
+[?2004l[?2004h> +                const double pos = timesteps.at(i).at("position").get<double>();
+[?2004l[?2004h> +                residuals.push_back(yi - pos);
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +
+[?2004l[?2004h> +            double mean = 0.0;
+[?2004l[?2004h> +            for (double r : residuals) mean += r;
+[?2004l[?2004h> +            mean = (N == 0) ? 0.0 : (mean / static_cast<double>(N));
+[?2004l[?2004h> +
+[?2004l[?2004h> +            double var = 0.0;
+[?2004l[?2004h> +            for (double r : residuals) {
+[?2004l[?2004h> +                const double d = r - mean;
+[?2004l[?2004h> +                var += d * d;
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +            var = (N == 0) ? 0.0 : (var / static_cast<double>(N));
+[?2004l[?2004h> +            const double std = std::sqrt(std::max(0.0, var));
+[?2004l[?2004h> +
+[?2004l[?2004h> +            std::vector<double> z;
+[?2004l[?2004h> +            z.reserve(N);
+[?2004l[?2004h> +            double max_abs_z = 0.0;
+[?2004l[?2004h> +            for (size_t i = 0; i < N; i++) {
+[?2004l[?2004h> +                const double zi = (std == 0.0) ? 0.0 : ((residuals[i] - mean) / std);
+[?2004l[?2004h> +                z.push_back(zi);
+[?2004l[?2004h> +                max_abs_z = std::max(max_abs_z, std::abs(zi));
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +
+[?2004l[?2004h> +            // Build anomaly intervals: maximal contiguous i where |z_i| > 3, but
+[?2004l[?2004h> +            // only if length >= 3.
+[?2004l[?2004h> +            nlohmann::json intervals = nlohmann::json::array();
+[?2004l[?2004h> +            size_t i = 0;
+[?2004l[?2004h> +            while (i < N) {
+[?2004l[?2004h> +                if (std::abs(z[i]) <= 3.0) {
+[?2004l[?2004h> +                    i++;
+[?2004l[?2004h> +                    continue;
+[?2004l[?2004h> +                }
+[?2004l[?2004h> +                const size_t start = i;
+[?2004l[?2004h> +                while (i < N && std::abs(z[i]) > 3.0) i++;
+[?2004l[?2004h> +                const size_t end = i - 1;
+[?2004l[?2004h> +                const size_t len = end - start + 1;
+[?2004l[?2004h> +                if (len >= 3) {
+[?2004l[?2004h> +                    nlohmann::json interval;
+[?2004l[?2004h> +                    interval["start_index"] = static_cast<int>(start);
+[?2004l[?2004h> +                    interval["end_index"] = static_cast<int>(end);
+[?2004l[?2004h> +                    interval["start_t"] = t.at(start).get<double>();
+[?2004l[?2004h> +                    interval["end_t"] = t.at(end).get<double>();
+[?2004l[?2004h> +                    intervals.push_back(interval);
+[?2004l[?2004h> +                }
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +
+[?2004l[?2004h> +            const int anomaly_count = static_cast<int>(intervals.size());
+[?2004l[?2004h> +            int anomaly_points = 0;
+[?2004l[?2004h> +            for (const auto &iv : intervals) {
+[?2004l[?2004h> +                anomaly_points += iv.at("end_index").get<int>() -
+[?2004l[?2004h> +                                  iv.at("start_index").get<int>() + 1;
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +
+[?2004l[?2004h> +            if (anomaly_count > 0) runs_with_anomalies++;
+[?2004l[?2004h> +            total_anomaly_points += anomaly_points;
+[?2004l[?2004h> +
+[?2004l[?2004h> +            if (max_abs_z > worst_max_abs_z ||
+[?2004l[?2004h> +                (max_abs_z == worst_max_abs_z &&
+[?2004l[?2004h> +                 (worst_run_id.empty() || run_id < worst_run_id))) {
+[?2004l[?2004h> +                worst_max_abs_z = max_abs_z;
+[?2004l[?2004h> +                worst_run_id = run_id;
+[?2004l[?2004h> +            }
+[?2004l[?2004h> +
+[?2004l[?2004h> +            nlohmann::json run;
+[?2004l[?2004h> +            run["run_id"] = run_id;
+[?2004l[?2004h> +            run["residual_mean"] = mean;
+[?2004l[?2004h> +            run["residual_std"] = std;
+[?2004l[?2004h> +            run["max_abs_z"] = max_abs_z;
+[?2004l[?2004h> +            run["anomaly_intervals"] = intervals;
+[?2004l[?2004h> +            run["anomaly_count"] = anomaly_count;
+[?2004l[?2004h> +
+[?2004l[?2004h> +            run_objs.push_back(RunObj{run_id, run, max_abs_z});
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +
+[?2004l[?2004h> +        std::sort(run_objs.begin(), run_objs.end(),
+[?2004l[?2004h> +                  [](const RunObj &a, const RunObj &b) { return a.run_id < b.run_id; });
+[?2004l[?2004h> +        for (const auto &r : run_objs) runs.push_back(r.obj);
+[?2004l[?2004h> +
+[?2004l[?2004h> +        nlohmann::json report;
+[?2004l[?2004h> +        report["generated_at_utc"] = utc_now_iso();
+[?2004l[?2004h> +        report["runs"] = runs;
+[?2004l[?2004h> +
+[?2004l[?2004h> +        nlohmann::json summary;
+[?2004l[?2004h> +        summary["total_runs"] = static_cast<int>(run_objs.size());
+[?2004l[?2004h> +        summary["runs_with_anomalies"] = runs_with_anomalies;
+[?2004l[?2004h> +        summary["total_anomaly_points"] = total_anomaly_points;
+[?2004l[?2004h> +        summary["worst_run_id"] = worst_run_id;
+[?2004l[?2004h> +        report["summary"] = summary;
+[?2004l[?2004h> +
+[?2004l[?2004h> +        // Round all numeric values to 6 decimals.
+[?2004l[?2004h> +        report = round_json6(report);
+[?2004l[?2004h> +
+[?2004l[?2004h> +        std::ofstream out(out_path);
+[?2004l[?2004h> +        if (!out) {
+[?2004l[?2004h> +            std::cerr << "failed to open out file: " << out_path << "\n";
+[?2004l[?2004h> +            return 1;
+[?2004l[?2004h> +        }
+[?2004l[?2004h> +        out << report.dump(2) << "\n";
+[?2004l[?2004h> +        return 0;
+[?2004l[?2004h> +    } catch (const std::exception &e) {
+[?2004l[?2004h> +        std::cerr << "report failed: " << e.what() << "\n";
+[?2004l[?2004h> +        return 1;
+[?2004l[?2004h> +    }
+[?2004l[?2004h>  }
+[?2004l[?2004h>  
+[?2004l[?2004h>  }  // namespace kalman_analyzer
+[?2004l[?2004h> *** End Patch
+[?2004l[?2004h> PATCH
+[?2004lbash: apply_patch: command not found
+[?2004hroot@b836ad0a49f7:/app# cd /app/build && make -j2
+[?2004l[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json M[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Kn
+[?2004lreport not implemented
+[?2004hroot@b836ad0a49f7:/app/build# python3 - <<'PY'
+[?2004l[?2004h> import json
+[?2004l[?2004h> p='/app/output/analysis_report.json'
+[?2004l[?2004h> with open(p) as f: j=json.load(f)
+[?2004l[?2004h> print('keys', j.keys())
+[?2004l[?2004h> print('generated_at_utc', j.get('generated_at_utc'))
+[?2004l[?2004h> print('runs', len(j.get('runs',[])))
+[?2004l[?2004h> print('summary', j.get('summary'))
+[?2004l[?2004h> print('first run_id', j['runs'][0]['run_id'] if j.get('runs') else None)
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File [35m"<stdin>"[0m, line [35m3[0m, in [35m<module>[0m
+[1;35mFileNotFoundError[0m: [35m[Errno 2] No such file or directory: '/app/output/analysis_report.json'[0m
+[?2004hroot@b836ad0a49f7:/app/build# cat /app/output/analysis_report.json | head -n 80
+[?2004lcat: /app/output/analysis_report.json: No such file or directory
+[?2004hroot@b836ad0a49f7:/app/build# cat > /app/src/report.cpp <<'CPP'
+[?2004l[?2004h> #include "kalman_analyzer/report.hpp"
+[?2004l[?2004h> 
+[?2004l[?2004h> #include "kalman_analyzer/util.hpp"
+[?2004l[?2004h> 
+[?2004l[?2004h> #include <algorithm>
+[?2004l[?2004h> #include <cmath>
+[?2004l[?2004h> #include <filesystem>
+[?2004l[?2004h> #include <fstream>
+[?2004l[?2004h> #include <iostream>
+[?2004l[?2004h> #include <string>
+[?2004l[?2004h> #include <vector>
+[?2004l[?2004h> 
+[?2004l[?2004h> #include <nlohmann/json.hpp>
+[?2004l[?2004h> 
+[?2004l[?2004h> namespace kalman_analyzer {
+[?2004l[?2004h> 
+[?2004l [?2004h> namespace {
+[?2004l[?2004h> 
+[?2004l[?2004h> bool is_run_cache_file(const std::filesystem::directory_entry &ent) {
+[?2004l[?2004h>     if (!ent.is_regular_file()) return false;
+[?2004l[?2004h>     const auto name = ent.path().filename().string();
+[?2004l[?2004h>     return name.rfind("run_", 0) == 0 && name.size() >= 9 &&
+[?2004l[?2004h>            name.substr(name.size() - 5) == ".json";
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> nlohmann::json load_json_file(const std::filesystem::path &p) {
+[?2004l[?2004h>     std::ifstream in(p);
+[?2004l[?2004h>     if (!in) {
+[?2004l[?2004h>         throw std::runtime_error("failed to open: " + p.string());
+[?2004l[?2004h>     }
+[?2004l[?2004h>     nlohmann::json j;
+[?2004l[?2004h>     in >> j;
+[?2004l[?2004h>     return j;
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> }  // namespace
+[?2004l[?2004h> 
+[?2004l[?2004h> int run_report(const std::string &cache_dir, const std::string &smooth_dir,
+[?2004l[?2004h>                const std::string &out_path) {
+[?2004l[?2004h>     try {
+[?2004l[?2004h>         std::vector<std::filesystem::path> cache_files;
+[?2004l[?2004h>         for (const auto &ent : std::filesystem::directory_iterator(cache_dir)) {
+[?2004l[?2004h>             if (is_run_cache_file(ent)) cache_files.push_back(ent.path());
+[?2004l[?2004h>         }
+[?2004l[?2004h>         std::sort(cache_files.begin(), cache_files.end());
+[?2004l[?2004h> 
+[?2004l][?2004h>         struct RunObj {
+[?2004l[?2004h>             std::string run_id;
+[?2004l[?2004h>             nlohmann::json obj;
+[?2004l[?2004h>             double max_abs_z;
+[?2004l[?2004h>         };
+[?2004l[?2004h>         std::vector<RunObj> run_objs;
+[?2004l[?2004h> 
+[?2004l[?2004h>         int runs_with_anomalies = 0;
+[?2004l[?2004h>         int total_anomaly_points = 0;
+[?2004l[?2004h>         std::string worst_run_id;
+[?2004l[?2004h>         double worst_max_abs_z = -1.0;
+[?2004l[?2004h> 
+[?2004l[?2004h>         for (const auto &cache_path : cache_files) {
+[?2004l[?2004h>             const auto cache = load_json_file(cache_path);
+[?2004l[?2004h>             const std::string run_id = cache.at("run_id").get<std::string>();
+[?2004l[?2004h> 
+[?2004l[?2004h>             const auto t = cache.at("series").at("t");
+[?2004l[?2004h>             const auto y = cache.at("series").at("y");
+[?2004l[?2004h>             const size_t n = std::min(t.size(), y.size());
+[?2004l[?2004h> 
+[?2004l[?2004h>             const auto smooth_path =
+[?2004l[?2004h>                 std::filesystem::path(smooth_dir) / ("run_" + run_id + ".json");
+[?2004l[?2004h>             const auto smooth = load_json_file(smooth_path);
+[?2004l[?2004h>             const auto timesteps = smooth.at("timesteps");
+[?2004l[?2004h>             const size_t m = timesteps.size();
+[?2004l[?2004h> 
+[?2004l[?2004h>             const size_t N = std::min(n, m);
+[?2004l[?2004h> 
+[?2004le[?2004h>             std::vector<double> residuals;
+[?2004l[?2004h>             residuals.reserve(N);
+[?2004l[?2004h>             for (size_t i = 0; i < N; i++) {
+[?2004l[?2004h>                 const double yi = y.at(i).get<double>();
+[?2004l[?2004h>                 const double pos = timesteps.at(i).at("position").get<double>();
+[?2004l[?2004h>                 residuals.push_back(yi - pos);
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             double mean = 0.0;
+[?2004l[?2004h>             for (double r : residuals) mean += r;
+[?2004l[?2004h>             mean = (N == 0) ? 0.0 : (mean / static_cast<double>(N));
+[?2004l[?2004h> 
+[?2004l[?2004h>             double var = 0.0;
+[?2004l[?2004h>             for (double r : residuals) {
+[?2004l[?2004h>                 const double d = r - mean;
+[?2004l[?2004h>                 var += d * d;
+[?2004l[?2004h>             }
+[?2004l[?2004h>             var = (N == 0) ? 0.0 : (var / static_cast<double>(N));
+[?2004l[?2004h>             const double std = std::sqrt(std::max(0.0, var));
+[?2004l[?2004h> 
+[?2004l[?2004h>             std::vector<double> z;
+[?2004l[?2004h>             z.reserve(N);
+[?2004l[?2004h>             double max_abs_z = 0.0;
+[?2004l[?2004h>             for (size_t i = 0; i < N; i++) {
+[?2004l[?2004h>                 const double zi = (std == 0.0) ? 0.0 : ((residuals[i] - mean) / std);
+[?2004l[?2004h>                 z.push_back(zi);
+[?2004l[?2004h>                 max_abs_z = std::max(max_abs_z, std::abs(zi));
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             nlohmann::json intervals = nlohmann::json::array();
+[?2004l[?2004h>             size_t i = 0;
+[?2004l[?2004h>             while (i < N) {
+[?2004l[?2004h>                 if (std::abs(z[i]) <= 3.0) {
+[?2004l[?2004h>                     i++;
+[?2004l[?2004h>                     continue;
+[?2004l[?2004h>                 }
+[?2004l[?2004h>                 const size_t start = i;
+[?2004l[?2004h>                 while (i < N && std::abs(z[i]) > 3.0) i++;
+[?2004l[?2004h>                 const size_t end = i - 1;
+[?2004l[?2004h>                 const size_t len = end - start + 1;
+[?2004l[?2004h> 
+[?2004l[?2004h>                 if (len >= 3) {
+[?2004l[?2004h>                     nlohmann::json interval;
+[?2004l[?2004h>                     interval["start_index"] = static_cast<int>(start);
+[?2004l[?2004h>                     interval["end_index"] = static_cast<int>(end);
+[?2004l[?2004h>                     interval["start_t"] = t.at(start).get<double>();
+[?2004l[?2004h>                     interval["end_t"] = t.at(end).get<double>();
+[?2004l[?2004h>                     intervals.push_back(interval);
+[?2004l[?2004h>                 }
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             const int anomaly_count = static_cast<int>(intervals.size());
+[?2004l[?2004h>             int anomaly_points = 0;
+[?2004l[?2004h>             for (const auto &iv : intervals) {
+[?2004l[?2004h>                 anomaly_points += iv.at("end_index").get<int>() -
+[?2004l[?2004h>                                   iv.at("start_index").get<int>() + 1;
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             if (anomaly_count > 0) runs_with_anomalies++;
+[?2004l[?2004h>             total_anomaly_points += anomaly_points;
+[?2004l[?2004h> 
+[?2004l[?2004h>             if (max_abs_z > worst_max_abs_z ||
+[?2004l[?2004h>                 (max_abs_z == worst_max_abs_z &&
+[?2004l[?2004h>                  (worst_run_id.empty() || run_id < worst_run_id))) {
+[?2004l[?2004h>                 worst_max_abs_z = max_abs_z;
+[?2004l[?2004h>                 worst_run_id = run_id;
+[?2004l[?2004h>             }
+[?2004l[?2004h> 
+[?2004l[?2004h>             nlohmann::json run;
+[?2004l[?2004h>             run["run_id"] = run_id;
+[?2004l[?2004h>             run["residual_mean"] = mean;
+[?2004l[?2004h>             run["residual_std"] = std;
+[?2004l[?2004h>             run["max_abs_z"] = max_abs_z;
+[?2004l[?2004h>             run["anomaly_intervals"] = intervals;
+[?2004l[?2004h>             run["anomaly_count"] = anomaly_count;
+[?2004l[?2004h> 
+[?2004l[?2004h>             run_objs.push_back(RunObj{run_id, run, max_abs_z});
+[?2004l[?2004h>         }
+[?2004l[?2004h> 
+[?2004l[?2004h>         std::sort(run_objs.begin(), run_objs.end(),
+[?2004l[?2004h>                   [](const RunObj &a, const RunObj &b) { return a.run_id < b.run_id; });
+[?2004l[?2004h> 
+[?2004l[?2004h>         nlohmann::json runs = nlohmann::json::array();
+[?2004l[?2004h>         for (const auto &r : run_objs) runs.push_back(r.obj);
+[?2004l[?2004h> 
+[?2004l[?2004h>         nlohmann::json report;
+[?2004l[?2004h>         report["generated_at_utc"] = utc_now_iso();
+[?2004l[?2004h>         report["runs"] = runs;
+[?2004l[?2004h> 
+[?2004l[?2004h>         nlohmann::json summary;
+[?2004l[?2004h>         summary["total_runs"] = static_cast<int>(run_objs.size());
+[?2004l[?2004h>         summary["runs_with_anomalies"] = runs_with_anomalies;
+[?2004l[?2004h>         summary["total_anomaly_points"] = total_anomaly_points;
+[?2004l[?2004h>         summary["worst_run_id"] = worst_run_id;
+[?2004l[?2004h>         report["summary"] = summary;
+[?2004l[?2004h> 
+[?2004l[?2004h>         report = round_json6(report);
+[?2004l[?2004h> 
+[?2004l[?2004h>         std::ofstream out(out_path);
+[?2004l[?2004h>         if (!out) {
+[?2004l[?2004h>             std::cerr << "failed to open out file: " << out_path << "\n";
+[?2004l[?2004h>             return 1;
+[?2004l[?2004h>         }
+[?2004l[?2004h>         out << report.dump(2) << "\n";
+[?2004l[?2004h>         return 0;
+[?2004l[?2004h>     } catch (const std::exception &e) {
+[?2004l[?2004h>         std::cerr << "report failed: " << e.what() << "\n";
+[?2004l[?2004h>         return 1;
+[?2004l[?2004h>     }
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> }  // namespace kalman_analyzer
+[?2004l[?2004h> CPP
+[?2004l[?2004hroot@b836ad0a49f7:/app/build# cd /app/build && make -j2
+[?2004l[ 12%] [32mBuilding CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o[0m
+[ 25%] [32m[1mLinking CXX executable kalman_analyzer[0m
+[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json M[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Kn
+[?2004lreport failed: failed to open: /app/data/smooth/run_run_alpha.json
+[?2004hroot@b836ad0a49f7:/app/build# python3 - <<'PY'
+[?2004l[?2004h> import json
+[?2004l[?2004h> p='/app/output/analysis_report.json'
+[?2004l[?2004h> with open(p) as f: j=json.load(f)
+[?2004l[?2004h> print('generated_at_utc', j['generated_at_utc'])
+[?2004l[?2004h> print('runs', [r['run_id'] for r in j['runs']])
+[?2004l[?2004h> print('summary', j['summary'])
+[?2004l[?2004h> for r in j['runs']:
+[?2004l[?2004h>   print(r['run_id'], 'mean', r['residual_mean'], 'std', r['residual_std'], 'max_abs_z', r['max_abs_z'], 'anomaly_count', r['anomaly_count'])
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File [35m"<stdin>"[0m, line [35m3[0m, in [35m<module>[0m
+[1;35mFileNotFoundError[0m: [35m[Errno 2] No such file or directory: '/app/output/analysis_report.json'[0m
+[?2004hroot@b836ad0a49f7:/app/build# head -n 120 /app/output/analysis_report.json
+[?2004lhead: cannot open '/app/output/analysis_report.json' for reading: No such file or directory
+[?2004hroot@b836ad0a49f7:/app/build# grep -n "smooth_path" -n /app/src/report.cpp
+[?2004l67:            const auto smooth_path =
+69:            const auto smooth = load_json_file(smooth_path);
+[?2004hroot@b836ad0a49f7:/app/build# perl -0777 -i -pe 's/\("run_" \+ run_id \+ "\\.json"\)/\(run_id \+ "\\.json"\)/g' /app/src/report.cpp
+[?2004l[?2004hroot@b836ad0a49f7:/app/build# grep -n "smooth_path" -n /app/src/report.cpp
+[?2004l67:            const auto smooth_path =
+69:            const auto smooth = load_json_file(smooth_path);
+[?2004hroot@b836ad0a49f7:/app/build# cd /app/build && make -j2
+[?2004l[ 12%] [32mBuilding CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o[0m
+[ 25%] [32m[1mLinking CXX executable kalman_analyzer[0m
+[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json M[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Kn
+[?2004lreport failed: failed to open: /app/data/smooth/run_run_alpha.json
+[?2004hroot@b836ad0a49f7:/app/build# python3 - <<'PY'
+[?2004l[?2004h> import json,re
+[?2004l[?2004h> p='/app/output/analysis_report.json'
+[?2004l[?2004h> with open(p) as f: j=json.load(f)
+[?2004l[?2004h> assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", j['generated_at_utc'])
+[?2004l[?2004h> print('timestamp ok:', j['generated_at_utc'])
+[?2004l[?2004h> print('runs:', [r['run_id'] for r in j['runs']])
+[?2004l[?2004h> print('summary:', j['summary'])
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File [35m"<stdin>"[0m, line [35m3[0m, in [35m<module>[0m
+[1;35mFileNotFoundError[0m: [35m[Errno 2] No such file or directory: '/app/output/analysis_report.json'[0m
+[?2004hroot@b836ad0a49f7:/app/build# head -n 120 /app/output/analysis_report.json
+[?2004lhead: cannot open '/app/output/analysis_report.json' for reading: No such file or directory
+[?2004hroot@b836ad0a49f7:/app/build# nl -ba /app/src/report.cpp | sed -n '55,80p'
+[?2004l    55	        int total_anomaly_points = 0;
+    56	        std::string worst_run_id;
+    57	        double worst_max_abs_z = -1.0;
+    58	
+    59	        for (const auto &cache_path : cache_files) {
+    60	            const auto cache = load_json_file(cache_path);
+    61	            const std::string run_id = cache.at("run_id").get<std::string>();
+    62	
+    63	            const auto t = cache.at("series").at("t");
+    64	            const auto y = cache.at("series").at("y");
+    65	            const size_t n = std::min(t.size(), y.size());
+    66	
+    67	            const auto smooth_path =
+    68	                std::filesystem::path(smooth_dir) / ("run_" + run_id + ".json");
+    69	            const auto smooth = load_json_file(smooth_path);
+    70	            const auto timesteps = smooth.at("timesteps");
+    71	            const size_t m = timesteps.size();
+    72	
+    73	            const size_t N = std::min(n, m);
+    74	
+    75	            std::vector<double> residuals;
+    76	            residuals.reserve(N);
+    77	            for (size_t i = 0; i < N; i++) {
+    78	                const double yi = y.at(i).get<double>();
+    79	                const double pos = timesteps.at(i).at("position").get<double>();
+    80	                residuals.push_back(yi - pos);
+[?2004hroot@b836ad0a49f7:/app/build# perl -i -pe 'if($.==68){s/\("run_" \+ run_id \+ "\.json"\)/(run_id + "\.json")/;}' /app/src/report.cpp
+[?2004l[?2004hroot@b836ad0a49f7:/app/build# nl -ba /app/src/report.cpp | sed -n '64,74p'
+[?2004l    64	            const auto y = cache.at("series").at("y");
+    65	            const size_t n = std::min(t.size(), y.size());
+    66	
+    67	            const auto smooth_path =
+    68	                std::filesystem::path(smooth_dir) / (run_id + ".json");
+    69	            const auto smooth = load_json_file(smooth_path);
+    70	            const auto timesteps = smooth.at("timesteps");
+    71	            const size_t m = timesteps.size();
+    72	
+    73	            const size_t N = std::min(n, m);
+    74	
+[?2004hroot@b836ad0a49f7:/app/build# cd /app/build && make -j2
+[?2004l[ 12%] [32mBuilding CXX object CMakeFiles/kalman_analyzer.dir/src/report.cpp.o[0m
+[ 25%] [32m[1mLinking CXX executable kalman_analyzer[0m
+[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json M[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Kn
+[?2004l[?2004hroot@b836ad0a49f7:/app/build# ls -la /app/output && test -f /app/output/analysis_report.json && echo "report written"
+[?2004ltotal 4
+drwxrwxrwx  2 root root   34 May 26 11:44 .
+drwxrwxrwx 13 root root  184 May 26 11:37 ..
+-rw-r--r--  1 root root 1252 May 26 11:44 analysis_report.json
+report written
+[?2004hroot@b836ad0a49f7:/app/build# python3 - <<'PY'
+[?2004l[?2004h> import json,re
+[?2004l[?2004h> p='/app/output/analysis_report.json'
+[?2004l[?2004h> with open(p) as f: j=json.load(f)
+[?2004l[?2004h> print('keys', list(j.keys()))
+[?2004l[?2004h> print('generated_at_utc', j['generated_at_utc'], 'match', bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", j['generated_at_utc'])))
+[?2004l[?2004h> print('run_ids', [r['run_id'] for r in j['runs']])
+[?2004l[?2004h> print('summary', j['summary'])
+[?2004l[?2004h> PY
+[?2004lkeys ['generated_at_utc', 'runs', 'summary']
+generated_at_utc 2026-05-26T11:44:07Z match True
+run_ids ['run_alpha', 'run_beta', 'run_delta', 'run_gamma']
+summary {'runs_with_anomalies': 2.0, 'total_anomaly_points': 6.0, 'total_runs': 4.0, 'worst_run_id': 'run_gamma'}
+[?2004hroot@b836ad0a49f7:/app/build# nl -ba /app/src/util.cpp | sed -n '1,80p'
+[?2004l     1	#include "kalman_analyzer/util.hpp"
+     2	
+     3	#include <chrono>
+     4	#include <cmath>
+     5	#include <iomanip>
+     6	#include <sstream>
+     7	
+     8	namespace kalman_analyzer {
+     9	
+    10	double round6(double v) {
+    11	    return std::round(v * 1e6) / 1e6;
+    12	}
+    13	
+    14	nlohmann::json round_json6(const nlohmann::json &value) {
+    15	    if (value.is_number_float() || value.is_number_integer()) {
+    16	        return round6(value.get<double>());
+    17	    }
+    18	    if (value.is_array()) {
+    19	        nlohmann::json arr = nlohmann::json::array();
+    20	        for (const auto &item : value) {
+    21	            arr.push_back(round_json6(item));
+    22	        }
+    23	        return arr;
+    24	    }
+    25	    if (value.is_object()) {
+    26	        nlohmann::json obj = nlohmann::json::object();
+    27	        for (auto it = value.begin(); it != value.end(); ++it) {
+    28	            obj[it.key()] = round_json6(it.value());
+    29	        }
+    30	        return obj;
+    31	    }
+    32	    return value;
+    33	}
+    34	
+    35	std::string utc_now_iso() {
+    36	    const auto now = std::chrono::system_clock::now();
+    37	    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    38	    std::tm tm{};
+    39	    gmtime_r(&t, &tm);
+    40	    std::ostringstream oss;
+    41	    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    42	    return oss.str();
+    43	}
+    44	
+    45	}  // namespace kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app/build# perl -i -pe 's/if \(value\.is_number_float\(\) \|\| value\.is_number_integer\(\)\) \{/if (value.is_number_float()) {/' /app/src/util.cpp
+[?2004l[?2004hroot@b836ad0a49f7:/app/build# nl -ba /app/src/util.cpp | sed -n '1,40p'
+[?2004l     1	#include "kalman_analyzer/util.hpp"
+     2	
+     3	#include <chrono>
+     4	#include <cmath>
+     5	#include <iomanip>
+     6	#include <sstream>
+     7	
+     8	namespace kalman_analyzer {
+     9	
+    10	double round6(double v) {
+    11	    return std::round(v * 1e6) / 1e6;
+    12	}
+    13	
+    14	nlohmann::json round_json6(const nlohmann::json &value) {
+    15	    if (value.is_number_float()) {
+    16	        return round6(value.get<double>());
+    17	    }
+    18	    if (value.is_array()) {
+    19	        nlohmann::json arr = nlohmann::json::array();
+    20	        for (const auto &item : value) {
+    21	            arr.push_back(round_json6(item));
+    22	        }
+    23	        return arr;
+    24	    }
+    25	    if (value.is_object()) {
+    26	        nlohmann::json obj = nlohmann::json::object();
+    27	        for (auto it = value.begin(); it != value.end(); ++it) {
+    28	            obj[it.key()] = round_json6(it.value());
+    29	        }
+    30	        return obj;
+    31	    }
+    32	    return value;
+    33	}
+    34	
+    35	std::string utc_now_iso() {
+    36	    const auto now = std::chrono::system_clock::now();
+    37	    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    38	    std::tm tm{};
+    39	    gmtime_r(&t, &tm);
+    40	    std::ostringstream oss;
+[?2004hroot@b836ad0a49f7:/app/build# cd /app/build && make -j2
+[?2004l[ 12%] [32mBuilding CXX object CMakeFiles/kalman_analyzer.dir/src/util.cpp.o[0m
+[ 25%] [32m[1mLinking CXX executable kalman_analyzer[0m
+[100%] Built target kalman_analyzer
+[?2004hroot@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json M[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Kn
+[?2004l[?2004hroot@b836ad0a49f7:/app/build# python3 - <<'PY'
+[?2004l[?2004h> import json
+[?2004l[?2004h> p='/app/output/analysis_report.json'
+[?2004l[?2004h> with open(p) as f: j=json.load(f)
+[?2004l[?2004h> print('summary types:', {k:type(v).__name__ for k,v in j['summary'].items()})
+[?2004l[?2004h> print('anomaly_count types:', [type(r['anomaly_count']).__name__ for r in j['runs']])
+[?2004l[?2004h> # check interval index types when present
+[?2004l[?2004h> for r in j['runs']:
+[?2004l[?2004h>   if r['anomaly_intervals']:
+[?2004l[?2004h>     iv=r['anomaly_intervals'][0]
+[?2004l[?2004h>     print(r['run_id'], 'interval idx types', type(iv['start_index']).__name__, type(iv['end_index']).__name__)
+[?2004l[?2004h> PY
+[?2004lsummary types: {'runs_with_anomalies': 'int', 'total_anomaly_points': 'int', 'total_runs': 'int', 'worst_run_id': 'str'}
+anomaly_count types: ['int', 'int', 'int', 'int']
+run_alpha interval idx types int int
+run_gamma interval idx types int int
+[?2004hroot@b836ad0a49f7:/app/build# head -n 60 /app/output/analysis_report.json
+[?2004l{
+  "generated_at_utc": "2026-05-26T11:44:28Z",
+  "runs": [
+    {
+      "anomaly_count": 1,
+      "anomaly_intervals": [
+        {
+          "end_index": 42,
+          "end_t": 4.2,
+          "start_index": 40,
+          "start_t": 4.0
+        }
+      ],
+      "max_abs_z": 3.910729,
+      "residual_mean": -0.000844,
+      "residual_std": 1.068095,
+      "run_id": "run_alpha"
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.669774,
+      "residual_mean": 0.000448,
+      "residual_std": 0.842371,
+      "run_id": "run_beta"
+    },
+    {
+      "anomaly_count": 0,
+      "anomaly_intervals": [],
+      "max_abs_z": 2.795249,
+      "residual_mean": 0.00101,
+      "residual_std": 0.776736,
+      "run_id": "run_delta"
+    },
+    {
+      "anomaly_count": 1,
+      "anomaly_intervals": [
+        {
+          "end_index": 27,
+          "end_t": 1.35,
+          "start_index": 25,
+          "start_t": 1.25
+        }
+      ],
+      "max_abs_z": 4.423743,
+      "residual_mean": -0.00072,
+      "residual_std": 0.9955,
+      "run_id": "run_gamma"
+    }
+  ],
+  "summary": {
+    "runs_with_anomalies": 2,
+    "total_anomaly_points": 6,
+    "total_runs": 4,
+    "worst_run_id": "run_gamma"
+  }
+}
+[?2004hroot@b836ad0a49f7:/app/build# rm -rf /app/output/smooth_test && mkdir -p /app/output/smooth_test
+[?2004l[?2004hroot@b836ad0a49f7:/app/build# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/output/smooth_test
+[?2004l[?2004hroot@b836ad0a49f7:/app/build# ls -la /app/output/smooth_test | head
+[?2004ltotal 48
+drwxr-xr-x 2 root root    93 May 26 11:44 .
+drwxrwxrwx 3 root root    53 May 26 11:44 ..
+-rw-r--r-- 1 root root 10207 May 26 11:44 run_alpha.json
+-rw-r--r-- 1 root root 10252 May 26 11:44 run_beta.json
+-rw-r--r-- 1 root root 10226 May 26 11:44 run_delta.json
+-rw-r--r-- 1 root root 10326 May 26 11:44 run_gamma.json
+[?2004hroot@b836ad0a49f7:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json; echo EXIT:$?
+[?2004lEXIT:0
+[?2004hroot@b836ad0a49f7:/app/build# 

@@ -1,0 +1,10 @@
+{
+  "analysis": "Build succeeded. Let me run the report command and check the output to verify the start_t and end_t formatting.",
+  "plan": "Run the report command and verify the output.",
+  "commands": [
+    {
+      "keystrokes": "/app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json && cat /app/output/analysis_report.json\n",
+      "duration": 2.0
+    }
+  ]
+}

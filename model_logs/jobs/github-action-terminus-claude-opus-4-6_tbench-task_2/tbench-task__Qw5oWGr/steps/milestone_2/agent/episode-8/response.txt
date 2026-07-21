@@ -1,0 +1,15 @@
+{
+  "analysis": "All four runs (run_alpha, run_beta, run_gamma, run_delta) pass with max error of 0 against the Python reference RTS implementation. The smooth command exits with code 0, creates the correct output files with all required fields (run_id, sample_rate_hz, timesteps with t, y, position, velocity, position_std, velocity_std), all rounded to 6 decimal places.",
+  "plan": "Let me quickly verify the raw JSON output format looks correct, then confirm the task is complete.",
+  "commands": [
+    {
+      "keystrokes": "head -20 /app/data/smooth/run_alpha.json\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "/app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth && echo SUCCESS\n",
+      "duration": 1.0
+    }
+  ],
+  "task_complete": true
+}

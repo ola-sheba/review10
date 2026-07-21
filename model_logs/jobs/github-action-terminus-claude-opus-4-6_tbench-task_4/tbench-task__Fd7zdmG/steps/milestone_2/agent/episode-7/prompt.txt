@@ -1,0 +1,140 @@
+New Terminal Output:
+
+root@affc6b86fa32:/app/build# python3 << 'PYEOF'
+> import json
+>
+> # Quick verification of RTS smoother output
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     d = json.load(f)
+>
+> print(f"run_id: {d['run_id']}")
+> print(f"sample_rate_hz: {d['sample_rate_hz']}")
+> print(f"timesteps count: {len(d['timesteps'])}")
+> print(f"First timestep: {d['timesteps'][0]}")
+> print(f"Last timestep: {d['timesteps'][-1]}")
+>
+> # Check all fields present
+> required = ['t', 'y', 'position', 'velocity', 'position_std', 'velocity_std']
+> for ts in d['timesteps']:
+>     for field in required:
+>         assert field in ts, f"Missing {field}"
+>
+> # Check position_std is positive
+> for ts in d['timesteps']:
+>     assert ts['position_std'] > 0
+>     assert ts['velocity_std'] > 0
+>
+> print("All checks passed!")
+> PYEOF
+run_id: run_alpha
+sample_rate_hz: 10.0
+timesteps count: 60
+First timestep: {'position': -0.118645, 'position_std': 0.158521, 't': 0.0, 'velocity': 0.26795, 'velocity_std': 0.076173, 'y': -0.085245}
+Last timestep: {'position': 1.448452, 'position_std': 0.161119, 't': 5.9, 'velocity': 0.248052, 'velocity_std': 0.077471, 'y': 1.379476}
+All checks passed!
+root@affc6b86fa32:/app/build# python3 << 'PYEOF'
+> import json
+>
+> # Verify against cache that t and y match
+> with open('/app/data/cache/run_alpha.json') as f:
+>     cache = json.load(f)
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     smooth = json.load(f)
+>
+> for i, ts in enumerate(smooth['timesteps']):
+>     cache_t = round(cache['series']['t'][i], 6)
+>     cache_y = round(cache['series']['y'][i], 6)
+>     assert abs(ts['t'] - cache_t) < 1e-9, f"t mismatch at {i}: {ts['t']} vs {cache_t}"
+>     assert abs(ts['y'] - cache_y) < 1e-9, f"y mismatch at {i}: {ts['y']} vs {cache_y}"
+>
+> print("t and y values match cache correctly!")
+> PYEOF
+t and y values match cache correctly!
+root@affc6b86fa32:/app/build# python3 << 'PYEOF'
+> import json, numpy as np
+>
+> # Reference implementation to verify one run
+> with open('/app/data/cache/run_alpha.json') as f:
+>     cache = json.load(f)
+>
+> meta = cache['meta']
+> y_arr = cache['series']['y']
+> N = meta['n_timesteps']
+> dt = meta['dt']
+> q = meta['q_process']
+> r = meta['r_measurement']
+>
+> F = np.array([[1, dt], [0, 1]])
+> H = np.array([[1, 0]])
+> Q = q * np.array([[dt**4/4, dt**3/2], [dt**3/2, dt**2]])
+> R = np.array([[r]])
+>
+> x = np.array([meta['x0_position'], meta['x0_velocity']])
+> P = np.diag([meta['p0_position_variance'], meta['p0_velocity_variance']])
+>
+> # Forward filter
+> x_filt = []
+> P_filt = []
+>
+> for i in range(N):
+>     if i == 0:
+>         x_pred = x.copy()
+>         P_pred = P.copy()
+>     else:
+>         x_pred = F @ x_filt[i-1]
+>         P_pred = F @ P_filt[i-1] @ F.T + Q
+>
+>     S = H @ P_pred @ H.T + R
+>     K = P_pred @ H.T @ np.linalg.inv(S)
+>     innov = y_arr[i] - (H @ x_pred)[0]
+>     x_upd = x_pred + (K @ np.array([[innov]])).flatten()
+>     P_upd = (np.eye(2) - K @ H) @ P_pred
+>     x_filt.append(x_upd)
+>     P_filt.append(P_upd)
+>
+> # RTS smoother
+> x_smooth = [None]*N
+> P_smooth = [None]*N
+> x_smooth[N-1] = x_filt[N-1]
+> P_smooth[N-1] = P_filt[N-1]
+>
+> for i in range(N-2, -1, -1):
+>     P_pred_next = F @ P_filt[i] @ F.T + Q
+>     C = P_filt[i] @ F.T @ np.linalg.inv(P_pred_next)
+>     x_smooth[i] = x_filt[i] + C @ (x_smooth[i+1] - F @ x_filt[i])
+>     P_smooth[i] = P_filt[i] + C @ (P_smooth[i+1] - P_pred_next) @ C.T
+>
+> # Compare with our output
+> with open('/app/data/smooth/run_alpha.json') as f:
+>     smooth = json.load(f)
+>
+> max_pos_err = 0
+> max_vel_err = 0
+> max_pstd_err = 0
+> max_vstd_err = 0
+>
+> for i in range(N):
+>     ts = smooth['timesteps'][i]
+>     pos_err = abs(ts['position'] - round(x_smooth[i][0], 6))
+>     vel_err = abs(ts['velocity'] - round(x_smooth[i][1], 6))
+>     pstd_err = abs(ts['position_std'] - round(np.sqrt(P_smooth[i][0,0]), 6))
+>     vstd_err = abs(ts['velocity_std'] - round(np.sqrt(P_smooth[i][1,1]), 6))
+>     max_pos_err = max(max_pos_err, pos_err)
+>     max_vel_err = max(max_vel_err, vel_err)
+>     max_pstd_err = max(max_pstd_err, pstd_err)
+>     max_vstd_err = max(max_vstd_err, vstd_err)
+>
+> print(f"Max position error: {max_pos_err}")
+> print(f"Max velocity error: {max_vel_err}")
+> print(f"Max position_std error: {max_pstd_err}")
+> print(f"Max velocity_std error: {max_vstd_err}")
+>
+> if max(max_pos_err, max_vel_err, max_pstd_err, max_vstd_err) < 1e-9:
+>     print("PERFECT MATCH with reference implementation!")
+> else:
+>     print("WARNING: Mismatch detected!")
+> PYEOF
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'numpy'
+root@affc6b86fa32:/app/build#

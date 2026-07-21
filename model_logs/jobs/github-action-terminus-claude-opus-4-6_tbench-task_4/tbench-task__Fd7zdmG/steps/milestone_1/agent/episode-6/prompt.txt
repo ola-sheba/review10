@@ -1,0 +1,14 @@
+New Terminal Output:
+
+root@affc6b86fa32:/app# curl -s http://127.0.0.1:5000/api/v1/experiments/run_alpha/meta | python3 -m json.tool > /tmp/api_meta.json && python3 -c "import json;
+cached=json.load(open('/app/data/cache/run_alpha.json')); api=json.load(open('/tmp/api_meta.json')); print('meta match:', cached['meta'] == api)"
+meta match: True
+root@affc6b86fa32:/app# curl -s http://127.0.0.1:5000/api/v1/experiments/run_alpha/series | python3 -m json.tool > /tmp/api_series.json && python3 -c "import js
+on; cached=json.load(open('/app/data/cache/run_alpha.json')); api=json.load(open('/tmp/api_series.json')); print('series match:', cached['series'] == api)"
+series match: True
+root@affc6b86fa32:/app# rm -rf /app/data/cache && /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache && echo "Re-fetch
+exit: $?"
+Re-fetch exit: 0
+root@affc6b86fa32:/app# ls /app/data/cache/
+manifest.json  run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@affc6b86fa32:/app#

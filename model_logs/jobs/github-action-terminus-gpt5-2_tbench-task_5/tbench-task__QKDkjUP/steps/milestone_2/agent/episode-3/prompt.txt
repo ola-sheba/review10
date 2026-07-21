@@ -1,0 +1,334 @@
+New Terminal Output:
+
+root@a6c24e50a649:/app# cat > /app/src/smooth.cpp <<'EOF'
+> #include "kalman_analyzer/smooth.hpp"
+>
+c> #include "kalman_analyzer/kalman.hpp"
+>
+> #include <cmath>
+> #include <filesystem>
+> #include <fstream>
+> #include <iostream>
+> #include <string>
+> #include <vector>
+>
+> #include <nlohmann/json.hpp>
+>
+> namespace kalman_analyzer {
+>
+> namespace {
+>
+> using json = nlohmann::json;
+> namespace fs = std::filesystem;
+>
+> // Round to 6 decimal places (contract requirement for all floating-point fields)
+> double r6(double v) {
+>     return std::round(v * 1e6) / 1e6;
+> }
+>
+> struct Vec2 {
+>     double a{0.0};
+>     double b{0.0};
+> };
+>
+> struct Mat2 {
+>     // row-major
+>     double m00{0.0}, m01{0.0}, m10{0.0}, m11{0.0};
+> };
+>
+> Vec2 add(const Vec2 &x, const Vec2 &y) { return {x.a + y.a, x.b + y.b}; }
+> Vec2 sub(const Vec2 &x, const Vec2 &y) { return {x.a - y.a, x.b - y.b}; }
+>
+> Vec2 mul(const Mat2 &A, const Vec2 &x) {
+>     return {A.m00 * x.a + A.m01 * x.b, A.m10 * x.a + A.m11 * x.b};
+> }
+>
+> Mat2 add(const Mat2 &A, const Mat2 &B) {
+>     return {A.m00 + B.m00, A.m01 + B.m01, A.m10 + B.m10, A.m11 + B.m11};
+> }
+> Mat2 sub(const Mat2 &A, const Mat2 &B) {
+>     return {A.m00 - B.m00, A.m01 - B.m01, A.m10 - B.m10, A.m11 - B.m11};
+> }
+>
+> Mat2 mul(const Mat2 &A, const Mat2 &B) {
+>     return {
+>         A.m00 * B.m00 + A.m01 * B.m10,
+>         A.m00 * B.m01 + A.m01 * B.m11,
+>         A.m10 * B.m00 + A.m11 * B.m10,
+>         A.m10 * B.m01 + A.m11 * B.m11,
+>     };
+> }
+>
+-> Mat2 transpose(const Mat2 &A) { return {A.m00, A.m10, A.m01, A.m11}; }
+>
+> double det(const Mat2 &A) { return A.m00 * A.m11 - A.m01 * A.m10; }
+>
+> Mat2 inv(const Mat2 &A) {
+>     const double d = det(A);
+>     return {A.m11 / d, -A.m01 / d, -A.m10 / d, A.m00 / d};
+> }
+[>
+k> // Symmetrize to reduce numerical asymmetry: (P + P^T)/2
+> Mat2 sym(const Mat2 &P) {
+>     const double m01 = 0.5 * (P.m01 + P.m10);
+>     return {P.m00, m01, m01, P.m11};
+> }
+ >
+ > }  // namespace
+>
+t> int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+>     fs::path cache_path(cache_dir);
+>     fs::path out_path(out_dir);
+>
+>     if (!fs::exists(cache_path) || !fs::is_directory(cache_path)) {
+>         std::cerr << "cache dir not found: " << cache_dir << "\n";
+>         return 1;
+>     }
+>
+>     std::error_code ec;
+>     fs::create_directories(out_path, ec);
+>     if (ec) {
+>         std::cerr << "failed to create out dir: " << out_dir << "\n";
+>         return 1;
+>     }
+>
+>     bool any = false;
+>
+>     for (const auto &ent : fs::directory_iterator(cache_path)) {
+>         if (!ent.is_regular_file()) continue;
+>
+>         const auto filename = ent.path().filename().string();
+>         if (filename == "manifest.json") continue;
+>         if (filename.rfind("run_", 0) != 0) continue;
+>         if (ent.path().extension() != ".json") continue;
+>
+>         any = true;
+>
+
+>         std::ifstream in(ent.path());
+>         if (!in) {
+>             std::cerr << "failed to open cache file: " << ent.path() << "\n";
+>             return 1;
+>         }
+>
+>         json j;
+>         in >> j;
+>
+>         const Meta meta = meta_from_json(j.at("meta"));
+>         const auto &series = j.at("series");
+>         const auto &t_arr = series.at("t");
+>         const auto &y_arr = series.at("y");
+>
+>         if (!t_arr.is_array() || !y_arr.is_array()) {
+>             std::cerr << "invalid series arrays in: " << ent.path() << "\n";
+>             return 1;
+>         }
+>
+>         const int N = meta.n_timesteps;
+>         if (static_cast<int>(t_arr.size()) != N || static_cast<int>(y_arr.size()) != N) {
+>             std::cerr << "series length mismatch for run " << meta.run_id << "\n";
+>             return 1;
+>         }
+>
+>         // Model matrices
+>         const double dt = meta.dt;
+>         const Mat2 F{1.0, dt, 0.0, 1.0};
+>         const Mat2 Ft = transpose(F);
+>
+>         const double q = meta.q_process;
+>         const double dt2 = dt * dt;
+>         const double dt3 = dt2 * dt;
+>         const double dt4 = dt2 * dt2;
+>         const Mat2 Q{q * (dt4 / 4.0), q * (dt3 / 2.0), q * (dt3 / 2.0), q * (dt2)};
+>
+>         const double R = meta.r_measurement;
+>
+>         // Storage for filter (predicted and filtered) for RTS
+>         std::vector<Vec2> x_pred(N), x_filt(N);
+>         std::vector<Mat2> P_pred(N), P_filt(N);
+>
+>         Vec2 x{meta.x0_position, meta.x0_velocity};
+>         Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
+>
+>         for (int k = 0; k < N; ++k) {
+>             // Predict
+>             Vec2 xk_pred = mul(F, x);
+>             Mat2 Pk_pred = sym(add(mul(mul(F, P), Ft), Q));
+>
+>             x_pred[k] = xk_pred;
+>             P_pred[k] = Pk_pred;
+>
+>             // Update with scalar measurement y, H=[1 0]
+>             const double y = y_arr.at(k).get<double>();
+>             const double innov = y - xk_pred.a;
+>             const double S = Pk_pred.m00 + R;
+>             const double K0 = Pk_pred.m00 / S;
+>             const double K1 = Pk_pred.m10 / S;
+>
+>             const Vec2 xk_filt{xk_pred.a + K0 * innov, xk_pred.b + K1 * innov};
+>
+>             // Joseph form: P = (I-KH)P(I-KH)^T + K R K^T
+>             const Mat2 I_KH{1.0 - K0, 0.0, -K1, 1.0};
+>             Mat2 Pk_filt = mul(mul(I_KH, Pk_pred), transpose(I_KH));
+>             const Mat2 KRKt{K0 * R * K0, K0 * R * K1, K1 * R * K0, K1 * R * K1};
+>             Pk_filt = sym(add(Pk_filt, KRKt));
+>
+>             x_filt[k] = xk_filt;
+>             P_filt[k] = Pk_filt;
+>
+>             x = xk_filt;
+>             P = Pk_filt;
+>         }
+>
+>         // RTS smoother
+>         std::vector<Vec2> x_smooth(N);
+>         std::vector<Mat2> P_smooth(N);
+>
+>         x_smooth[N - 1] = x_filt[N - 1];
+>         P_smooth[N - 1] = P_filt[N - 1];
+>
+>         for (int k = N - 2; k >= 0; --k) {
+>             const Mat2 Pk = P_filt[k];
+>             const Mat2 Pk1_pred = P_pred[k + 1];
+>             const Mat2 Ck = mul(mul(Pk, Ft), inv(Pk1_pred));
+>
+>             const Vec2 dx = sub(x_smooth[k + 1], x_pred[k + 1]);
+>             x_smooth[k] = add(x_filt[k], mul(Ck, dx));
+>
+>             const Mat2 tmp = sub(P_smooth[k + 1], Pk1_pred);
+>             P_smooth[k] = sym(add(Pk, mul(mul(Ck, tmp), transpose(Ck))));
+>         }
+>
+>         // Output contract
+>         json out;
+>         out["run_id"] = meta.run_id;
+>         out["sample_rate_hz"] = r6(meta.sample_rate_hz);
+>         out["timesteps"] = json::array();
+>         out["timesteps"].get_ref<json::array_t &>().reserve(N);
+>
+>         for (int k = 0; k < N; ++k) {
+>             const double t = t_arr.at(k).get<double>();
+>             const double y = y_arr.at(k).get<double>();
+>             const double pos_std = std::sqrt(std::max(0.0, P_smooth[k].m00));
+>             const double vel_std = std::sqrt(std::max(0.0, P_smooth[k].m11));
+>
+>             json row;
+>             row["t"] = r6(t);
+>             row["y"] = r6(y);
+>             row["position"] = r6(x_smooth[k].a);
+>             row["velocity"] = r6(x_smooth[k].b);
+>             row["position_std"] = r6(pos_std);
+>             row["velocity_std"] = r6(vel_std);
+>             out["timesteps"].push_back(row);
+>         }
+>
+>         fs::path out_file = out_path / (meta.run_id + std::string(".json"));
+>         std::ofstream of(out_file);
+>         if (!of) {
+>             std::cerr << "failed to write: " << out_file << "\n";
+>             return 1;
+>         }
+>         of << out.dump(2) << "\n";
+>     }
+>
+>     if (!any) {
+>         std::cerr << "no run_*.json files found in cache dir\n";
+>         return 1;
+>     }
+>
+>     return 0;
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@a6c24e50a649:/app# cmake --build /app/build -j "$(nproc)"
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/smooth.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@a6c24e50a649:/app# rm -rf /app/data/smooth && mkdir -p /app/data/smooth
+root@a6c24e50a649:/app# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+root@a6c24e50a649:/app# ls -ლა /app/data/smooth
+ls: invalid option -- ''
+Try 'ls --help' for more information.
+root@a6c24e50a649:/app# sed -n '1,80p' /app/data/smooth/run_alpha.json
+{
+  "run_id": "run_alpha",
+  "sample_rate_hz": 10.0,
+  "timesteps": [
+    {
+      "position": -0.117853,
+      "position_std": 0.158384,
+      "t": 0.0,
+      "velocity": 0.26764,
+      "velocity_std": 0.076107,
+      "y": -0.085245
+    },
+    {
+      "position": -0.091084,
+      "position_std": 0.153112,
+      "t": 0.1,
+      "velocity": 0.26774,
+      "velocity_std": 0.074849,
+      "y": -0.087291
+    },
+    {
+      "position": -0.064305,
+      "position_std": 0.148024,
+      "t": 0.2,
+      "velocity": 0.267844,
+      "velocity_std": 0.07358,
+      "y": -0.035855
+    },
+    {
+      "position": -0.037515,
+      "position_std": 0.143125,
+      "t": 0.3,
+      "velocity": 0.267954,
+      "velocity_std": 0.072304,
+      "y": 0.460299
+    },
+    {
+      "position": -0.010713,
+      "position_std": 0.138421,
+      "t": 0.4,
+      "velocity": 0.268085,
+      "velocity_std": 0.071028,
+      "y": -0.015482
+    },
+    {
+      "position": 0.016104,
+      "position_std": 0.133913,
+      "t": 0.5,
+      "velocity": 0.26825,
+      "velocity_std": 0.069756,
+      "y": -0.810846
+    },
+    {
+      "position": 0.042938,
+      "position_std": 0.129605,
+      "t": 0.6,
+      "velocity": 0.268427,
+      "velocity_std": 0.068493,
+      "y": 0.286602
+    },
+    {
+      "position": 0.069789,
+      "position_std": 0.125498,
+      "t": 0.7,
+      "velocity": 0.268598,
+      "velocity_std": 0.067244,
+      "y": -0.053159
+    },
+    {
+      "position": 0.096657,
+      "position_std": 0.121596,
+      "t": 0.8,
+      "velocity": 0.268768,
+      "velocity_std": 0.066014,
+      "y": -0.008354
+    },
+    {
+      "position": 0.123542,
+      "position_std": 0.117898,
+      "t": 0.9,
+root@a6c24e50a649:/app#

@@ -1,0 +1,14 @@
+{
+  "analysis": "I can see the util.cpp has helper functions like `round6`, `round_json6`, and `utc_now_iso`. Let me see the util.hpp header and the CMakeLists to understand includes, then I'll implement the report.",
+  "plan": "Look at util.hpp and CMakeLists.txt, then write the full report.cpp implementation.",
+  "commands": [
+    {
+      "keystrokes": "cat /app/include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat /app/CMakeLists.txt\n",
+      "duration": 0.1
+    }
+  ]
+}

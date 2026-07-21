@@ -1,0 +1,22 @@
+{
+  "analysis": "I now have a clear picture of the project. The fetch.cpp is a stub that needs implementation. I have:\n- http_get() for making HTTP GET requests\n- nlohmann/json.hpp for JSON handling\n- util.hpp with utc_now_iso() and round6() helpers\n- main.cpp already parses args and calls run_fetch()\n\nI need to implement the full fetch logic: enumerate runs, download meta+series for each, write per-run cache files, write manifest, and clean directory.",
+  "plan": "1. Check util.hpp header to see what's available\n2. Implement fetch.cpp with full fetch logic\n3. Build and test",
+  "commands": [
+    {
+      "keystrokes": "cat /app/include/kalman_analyzer/util.hpp\n",
+      "duration": 0.3
+    },
+    {
+      "keystrokes": "cat /app/examples/cache_schema.json\n",
+      "duration": 0.3
+    },
+    {
+      "keystrokes": "curl -s http://127.0.0.1:5000/api/v1/experiments\n",
+      "duration": 1.0
+    },
+    {
+      "keystrokes": "curl -s http://127.0.0.1:5000/healthz\n",
+      "duration": 1.0
+    }
+  ]
+}

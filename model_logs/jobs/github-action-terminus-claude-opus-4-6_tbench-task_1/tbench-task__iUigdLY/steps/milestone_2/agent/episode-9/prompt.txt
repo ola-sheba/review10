@@ -1,0 +1,28 @@
+New Terminal Output:
+
+root@63ebf5789227:/app/build# grep sample_rate_hz /app/data/smooth/run_alpha.json
+  "sample_rate_hz": 10.0,
+root@63ebf5789227:/app/build# grep sample_rate_hz /app/data/smooth/run_beta.json
+  "sample_rate_hz": 5.0,
+root@63ebf5789227:/app/build# head -20 /app/data/smooth/run_alpha.json
+{
+  "run_id": "run_alpha",
+  "sample_rate_hz": 10.0,
+  "timesteps": [
+    {
+      "position": -0.117853,
+      "position_std": 0.158384,
+      "t": 0.0,
+      "velocity": 0.26764,
+      "velocity_std": 0.076107,
+      "y": -0.085245
+    },
+    {
+      "position": -0.091084,
+      "position_std": 0.153112,
+      "t": 0.1,
+      "velocity": 0.26774,
+      "velocity_std": 0.074849,
+      "y": -0.087291
+    },
+root@63ebf5789227:/app/build#

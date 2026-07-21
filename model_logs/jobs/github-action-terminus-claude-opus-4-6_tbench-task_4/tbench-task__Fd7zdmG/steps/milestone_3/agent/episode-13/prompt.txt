@@ -1,0 +1,8 @@
+New Terminal Output:
+rue)
+root@affc6b86fa32:/app/build# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /tmp/fetch_test
+root@affc6b86fa32:/app/build# echo "fetch exit: $?"
+fetch exit: 0
+root@affc6b86fa32:/app/build# ls /tmp/fetch_test/
+manifest.json  run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@affc6b86fa32:/app/build#

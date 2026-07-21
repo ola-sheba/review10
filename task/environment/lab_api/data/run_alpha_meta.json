@@ -1,0 +1,13 @@
+{
+  "run_id": "run_alpha",
+  "label": "thermal_probe_a",
+  "sample_rate_hz": 10.0,
+  "dt": 0.1,
+  "q_process": 0.02,
+  "r_measurement": 0.35,
+  "x0_position": 0.0,
+  "x0_velocity": 0.15,
+  "p0_position_variance": 1.0,
+  "p0_velocity_variance": 0.25,
+  "n_timesteps": 60
+}

@@ -1,0 +1,42 @@
+Current terminal state:
+New Terminal Output:
+
+root@b2f19744462c:/app# python3 - <<'PY'
+> import json, os, urllib.request
+> from pathlib import Path
+> base='http://127.0.0.1:5000'
+> out=Path('/app/data/cache')
+>
+> def getj(url):
+>     with urllib.request.urlopen(url, timeout=10) as r:
+>         return json.load(r)
+>
+> live=getj(base+'/api/v1/experiments')
+> mani=json.load(open(out/'manifest.json'))
+> assert mani['api_version']==live['api_version']
+> assert mani['seed']==live['seed']
+> live_ids=sorted([r['run_id'] for r in live['runs']])
+> assert mani['run_ids']==live_ids
+> assert mani['run_count']==len(live_ids)
+>
+> # hygiene
+> expected=set(['manifest.json']+[rid+'.json' for rid in live_ids])
+> actual=set([p.name for p in out.iterdir()])
+> assert actual==expected, (actual-expected, expected-actual)
+>
+> # per-run exactness
+> for rid in live_ids:
+>     cached=json.load(open(out/(rid+'.json')))
+>     assert cached['run_id']==rid
+>     assert cached['fetched_at_utc']==mani['fetched_at_utc']
+>     meta=getj(base+f'/api/v1/experiments/{rid}/meta')
+>     series=getj(base+f'/api/v1/experiments/{rid}/series')
+>     assert cached['meta']==meta
+>     assert cached['series']==series
+> print('OK')
+> PY
+OK
+root@b2f19744462c:/app#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.

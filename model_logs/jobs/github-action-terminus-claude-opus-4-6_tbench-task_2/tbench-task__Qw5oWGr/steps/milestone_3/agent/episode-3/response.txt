@@ -1,0 +1,22 @@
+{
+  "analysis": "I can see the cache file format has `series.t` and `series.y` arrays. Now I need to see the smooth file format to understand the `timesteps[i].position` field.",
+  "plan": "Look at the smooth data format, the rest of the cache file, and the existing libraries available (JSON library, etc.).",
+  "commands": [
+    {
+      "keystrokes": "cat /app/data/smooth/run_alpha.json | head -80\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat /app/data/cache/run_alpha.json | wc -l\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "ls /app/third_party/\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "ls /app/include/kalman_analyzer/\n",
+      "duration": 0.1
+    }
+  ]
+}

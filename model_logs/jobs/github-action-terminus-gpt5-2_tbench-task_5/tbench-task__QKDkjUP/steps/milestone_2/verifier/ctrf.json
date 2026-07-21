@@ -1,0 +1,59 @@
+{
+    "results": {
+        "tool": {
+            "name": "pytest",
+            "version": "8.4.1"
+        },
+        "summary": {
+            "tests": 4,
+            "passed": 3,
+            "failed": 1,
+            "skipped": 0,
+            "pending": 0,
+            "other": 0,
+            "start": 1779795670.8130531,
+            "stop": 1779795670.966104
+        },
+        "tests": [
+            {
+                "name": "test_m2.py::test_m2_smooth_exits_zero_and_writes_outputs",
+                "status": "passed",
+                "duration": 0.01360463499997877,
+                "start": 1779795670.84149,
+                "stop": 1779795670.8554225,
+                "retries": 0,
+                "file_path": "test_m2.py"
+            },
+            {
+                "name": "test_m2.py::test_m2_smoothed_states_match_reference",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.01427660699999933,
+                "start": 1779795670.8556788,
+                "stop": 1779795670.8938975,
+                "retries": 0,
+                "file_path": "test_m2.py",
+                "trace": "def test_m2_smoothed_states_match_reference() -> None:\n        \"\"\"All smoothed state fields must match the reference RTS implementation.\"\"\"\n        assert _run_smooth().returncode == 0\n        for rid in list_run_ids():\n            cache = json.loads((CACHE / f\"{rid}.json\").read_text(encoding=\"utf-8\"))\n            got = json.loads((SMOOTH / f\"{rid}.json\").read_text(encoding=\"utf-8\"))\n            ref_steps = rts_smooth(cache[\"meta\"], cache[\"series\"][\"t\"], cache[\"series\"][\"y\"])\n            assert got[\"run_id\"] == rid\n            assert len(got[\"timesteps\"]) == len(ref_steps)\n            for g, r in zip(got[\"timesteps\"], ref_steps, strict=True):\n                for key in (\"position\", \"velocity\", \"position_std\", \"velocity_std\"):\n>                   _tol_close(float(g[key]), float(r[key]))\n\n/tests/test_m2.py:67: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\na = -0.117853, b = -0.059426\n\n    def _tol_close(a: float, b: float) -> None:\n        if abs(a) < 1e-4 and abs(b) < 1e-4:\n            assert a == pytest.approx(b, abs=ATOL)\n        else:\n>           assert a == pytest.approx(b, rel=RTOL, abs=ATOL)\nE           assert -0.117853 == -0.059426 \u00b1 5.9e-06\nE             \nE             comparison failed\nE             Obtained: -0.117853\nE             Expected: -0.059426 \u00b1 5.9e-06\n\n/tests/test_m2.py:23: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            },
+            {
+                "name": "test_m2.py::test_m2_smooth_passthrough_fields_match_cache",
+                "status": "passed",
+                "duration": 0.051634294999985286,
+                "start": 1779795670.8941314,
+                "stop": 1779795670.9459708,
+                "retries": 0,
+                "file_path": "test_m2.py"
+            },
+            {
+                "name": "test_m2.py::test_m2_fetch_still_passes",
+                "status": "passed",
+                "duration": 0.01953809599996248,
+                "start": 1779795670.946177,
+                "stop": 1779795670.9659038,
+                "retries": 0,
+                "file_path": "test_m2.py"
+            }
+        ]
+    }
+}

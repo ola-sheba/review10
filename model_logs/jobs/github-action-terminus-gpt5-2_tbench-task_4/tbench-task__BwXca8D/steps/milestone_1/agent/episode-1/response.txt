@@ -1,0 +1,31 @@
+{
+  "analysis": "Repo has scaffolded CLI with subcommands fetch/smooth/report. `fetch` is stubbed in /app/src/fetch.cpp. libcurl is available (see http.cpp + CMakeLists). nlohmann::json is vendored in third_party. Need to implement fetch end-to-end: call GET /api/v1/experiments, then per run GET meta and series, write /app/data/cache/{run_id}.json and manifest.json with shared fetched_at_utc; ensure output directory hygiene (only those files remain). Also need to ensure correct exit codes: 0 success, 1 operational failure, 2 invalid usage (already handled in main for missing flags). Next step: inspect existing headers/util/http implementations to reuse patterns and implement correctly.",
+  "plan": "1) Read existing fetch.hpp, http.hpp/http.cpp, util.hpp/util.cpp to see provided helpers (HTTP get, filesystem, timestamp, json IO). 2) Implement run_fetch in src/fetch.cpp using those helpers and nlohmann::json. 3) Ensure directory hygiene by recreating/clearing out-dir on success path (or before fetch) and only writing required files. 4) Build target kalman_analyzer with cmake. 5) Run the fetch command against the local Flask API and inspect produced manifest and per-run files, plus directory contents.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,200p' /app/include/kalman_analyzer/fetch.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/include/kalman_analyzer/http.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/src/http.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,260p' /app/include/kalman_analyzer/util.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,320p' /app/src/util.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,200p' /app/src/fetch.cpp\n",
+      "duration": 0.1
+    }
+  ],
+  "task_complete": false
+}

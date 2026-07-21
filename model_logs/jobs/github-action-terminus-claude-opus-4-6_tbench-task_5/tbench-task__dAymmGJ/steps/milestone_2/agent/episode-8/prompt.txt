@@ -1,0 +1,98 @@
+New Terminal Output:
+
+root@df83404faf07:/app/build# python3 -c "
+> import json
+> for name in ['run_alpha','run_beta','run_gamma','run_delta']:
+>     cache = json.load(open(f'/app/data/cache/{name}.json'))
+>     smooth = json.load(open(f'/app/data/smooth/{name}.json'))
+>     n = cache['meta']['n_timesteps']
+>     ts = smooth['timesteps']
+>     print(f'{name}: n={n}, len={len(ts)}, match={n==len(ts)}')
+> "
+run_alpha: n=60, len=60, match=True
+run_beta: n=60, len=60, match=True
+run_gamma: n=60, len=60, match=True
+run_delta: n=60, len=60, match=True
+root@df83404faf07:/app/build# python3 << 'PYEOF'
+> import json
+> import numpy as np
+>
+> # Reference RTS implementation to compare
+> def run_rts(cache):
+>     meta = cache['meta']
+>     dt = meta['dt']
+>     q = meta['q_process']
+>     R = meta['r_measurement']
+>     N = meta['n_timesteps']
+>     y = np.array(cache['series']['y'])
+>
+>     F = np.array([[1, dt],[0, 1]])
+>     H = np.array([[1, 0]])
+>     Q = q * np.array([[dt**4/4, dt**3/2],[dt**3/2, dt**2]])
+>     R_mat = np.array([[R]])
+>
+>     x0 = np.array([meta['x0_position'], meta['x0_velocity']])
+>     P0 = np.diag([meta['p0_position_variance'], meta['p0_velocity_variance']])
+>
+>     # Forward filter
+>     x_filt = np.zeros((N, 2))
+>     P_filt = np.zeros((N, 2, 2))
+>
+>     x_cur = x0
+>     P_cur = P0
+>
+>     for k in range(N):
+>         if k == 0:
+>             x_pred = x_cur
+>             P_pred = P_cur
+>         else:
+>             x_pred = F @ x_cur
+>             P_pred = F @ P_cur @ F.T + Q
+>
+>         S = H @ P_pred @ H.T + R_mat
+>         K = P_pred @ H.T @ np.linalg.inv(S)
+>         innov = y[k] - (H @ x_pred)[0]
+>         x_cur = x_pred + (K @ np.array([[innov]])).flatten()
+>         P_cur = (np.eye(2) - K @ H) @ P_pred
+>
+>         x_filt[k] = x_cur
+>         P_filt[k] = P_cur
+>
+>     # RTS smoother
+>     x_smooth = np.zeros((N, 2))
+>     P_smooth = np.zeros((N, 2, 2))
+>     x_smooth[N-1] = x_filt[N-1]
+>     P_smooth[N-1] = P_filt[N-1]
+>
+>     for k in range(N-2, -1, -1):
+>         x_pred_k1 = F @ x_filt[k]
+>         P_pred_k1 = F @ P_filt[k] @ F.T + Q
+>         C_k = P_filt[k] @ F.T @ np.linalg.inv(P_pred_k1)
+>         x_smooth[k] = x_filt[k] + C_k @ (x_smooth[k+1] - x_pred_k1)
+>         P_smooth[k] = P_filt[k] + C_k @ (P_smooth[k+1] - P_pred_k1) @ C_k.T
+>
+>     return x_smooth, P_smooth
+>
+> # Compare
+> for name in ['run_alpha','run_beta','run_gamma','run_delta']:
+>     cache = json.load(open(f'/app/data/cache/{name}.json'))
+>     smooth = json.load(open(f'/app/data/smooth/{name}.json'))
+>     x_smooth, P_smooth = run_rts(cache)
+>
+>     max_pos_err = 0
+>     max_vel_err = 0
+>     max_pstd_err = 0
+>     max_vstd_err = 0
+>     ts = smooth['timesteps']
+>     for k in range(len(ts)):
+>         max_pos_err = max(max_pos_err, abs(ts[k]['position'] - round(x_smooth[k,0], 6)))
+>         max_vel_err = max(max_vel_err, abs(ts[k]['velocity'] - round(x_smooth[k,1], 6)))
+>         max_pstd_err = max(max_pstd_err, abs(ts[k]['position_std'] - round(np.sqrt(P_smooth[k,0,0]), 6)))
+>         max_vstd_err = max(max_vstd_err, abs(ts[k]['velocity_std'] - round(np.sqrt(P_smooth[k,1,1]), 6)))
+>
+>     print(f'{name}: pos_err={max_pos_err:.2e}, vel_err={max_vel_err:.2e}, pstd_err={max_pstd_err:.2e}, vstd_err={max_vstd_err:.2e}')
+> PYEOF
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+ModuleNotFoundError: No module named 'numpy'
+root@df83404faf07:/app/build#

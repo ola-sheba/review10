@@ -1,0 +1,206 @@
+New Terminal Output:
+root@c9852f753c14:/app# ls -la /app
+total 4
+drwxrwxrwx 13 root root 184 May 26 11:37 .
+drwxr-xr-x 20 root root 301 May 26 11:37 ..
+-rwxrwxrwx  1 root root 463 May 26 11:36 CMakeLists.txt
+drwxrwxrwx  3 root root 112 May 26 11:37 build
+drwxrwxrwx  2 root root  56 May 26 11:36 config
+drwxrwxrwx  4 root root  50 May 26 11:37 data
+drwxrwxrwx  2 root root  77 May 26 11:36 docs
+drwxrwxrwx  2 root root  57 May 26 11:36 examples
+drwxrwxrwx  3 root root  29 May 26 11:36 include
+drwxrwxrwx  3 root root  49 May 26 11:36 lab_api
+drwxrwxrwx  2 root root   6 May 26 11:37 output
+drwxrwxrwx  2 root root  24 May 26 11:36 scripts
+drwxrwxrwx  2 root root 125 May 26 11:36 src
+drwxrwxrwx  3 root root  22 May 26 11:36 third_party
+root@c9852f753c14:/app# find /app -maxdepth 3 -type f -name "*.md" -o -name "CMakeLists.txt" -o -name "*.cpp" -o -name "*.hpp" | sed 's|^|FILE: |'
+FILE: /app/CMakeLists.txt
+FILE: /app/data/README.md
+FILE: /app/docs/api-reference.md
+FILE: /app/docs/architecture.md
+FILE: /app/docs/cli-reference.md
+FILE: /app/include/kalman_analyzer/fetch.hpp
+FILE: /app/include/kalman_analyzer/http.hpp
+FILE: /app/include/kalman_analyzer/kalman.hpp
+FILE: /app/include/kalman_analyzer/report.hpp
+FILE: /app/include/kalman_analyzer/smooth.hpp
+FILE: /app/include/kalman_analyzer/util.hpp
+FILE: /app/lab_api/README.md
+FILE: /app/src/fetch.cpp
+FILE: /app/src/http.cpp
+FILE: /app/src/kalman.cpp
+FILE: /app/src/main.cpp
+FILE: /app/src/report.cpp
+FILE: /app/src/smooth.cpp
+FILE: /app/src/util.cpp
+FILE: /app/third_party/nlohmann/json.hpp
+root@c9852f753c14:/app# sed -n '1,200p' /app/docs/api-reference.md
+# Lab Experiment API (v1)
+
+Base URL: `http://127.0.0.1:5000`
+
+## Health
+
+`GET /healthz` → `200` with `{"status": "ok"}`.
+
+## List experiments
+
+`GET /api/v1/experiments`
+
+Response:
+
+```json
+{
+  "api_version": "v1",
+  "seed": 42,
+  "runs": [
+    {
+      "run_id": "run_alpha",
+      "label": "thermal_probe_a",
+      "sample_rate_hz": 10.0,
+      "n_timesteps": 60
+    }
+  ]
+}
+```
+
+## Run metadata
+
+`GET /api/v1/experiments/{run_id}/meta`
+
+Returns Kalman tuning fields:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `run_id` | string | Stable identifier |
+| `label` | string | Human label |
+| `sample_rate_hz` | number | Sampling rate |
+| `dt` | number | `1 / sample_rate_hz` |
+| `q_process` | number | Process noise scale |
+| `r_measurement` | number | Measurement noise variance |
+| `x0_position` | number | Initial position |
+| `x0_velocity` | number | Initial velocity |
+| `p0_position_variance` | number | Initial position variance |
+| `p0_velocity_variance` | number | Initial velocity variance |
+| `n_timesteps` | integer | Series length |
+
+Unknown `run_id` → `404` with `{"error": "not_found"}`.
+
+## Noisy series
+
+`GET /api/v1/experiments/{run_id}/series`
+
+```json
+{
+  "t": [0.0, 0.1, ...],
+  "y": [0.12, 0.09, ...]
+}
+```
+
+Arrays are equal length. Timestamps are seconds from run start.
+root@c9852f753c14:/app# grep -RIn "subcommand\|fetch\|base-url\|out-dir\|kalman_analyzer" /app/src /app -n --include='*.cpp' --include='*.hpp' --include='*.h' -
+-include='*.cc' 2>/dev/null | head -n 200
+/app/src/fetch.cpp:1:#include "kalman_analyzer/fetch.hpp"
+/app/src/fetch.cpp:5:namespace kalman_analyzer {
+/app/src/fetch.cpp:7:int run_fetch(const std::string &, const std::string &) {
+/app/src/fetch.cpp:8:    std::cerr << "fetch not implemented\n";
+/app/src/fetch.cpp:12:}  // namespace kalman_analyzer
+/app/src/http.cpp:1:#include "kalman_analyzer/http.hpp"
+/app/src/http.cpp:6:namespace kalman_analyzer {
+/app/src/http.cpp:40:}  // namespace kalman_analyzer
+/app/src/kalman.cpp:1:#include "kalman_analyzer/kalman.hpp"
+/app/src/kalman.cpp:3:namespace kalman_analyzer {
+/app/src/kalman.cpp:20:}  // namespace kalman_analyzer
+/app/src/main.cpp:4:#include "kalman_analyzer/fetch.hpp"
+/app/src/main.cpp:5:#include "kalman_analyzer/report.hpp"
+/app/src/main.cpp:6:#include "kalman_analyzer/smooth.hpp"
+/app/src/main.cpp:13:        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+/app/src/main.cpp:14:        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+/app/src/main.cpp:15:        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+/app/src/main.cpp:35:    if (cmd == "fetch") {
+/app/src/main.cpp:36:        const auto base = flag_value(argc, argv, "--base-url");
+/app/src/main.cpp:37:        const auto out = flag_value(argc, argv, "--out-dir");
+/app/src/main.cpp:42:        return kalman_analyzer::run_fetch(base, out);
+/app/src/main.cpp:46:        const auto out = flag_value(argc, argv, "--out-dir");
+/app/src/main.cpp:51:        return kalman_analyzer::run_smooth(cache, out);
+/app/src/main.cpp:61:        return kalman_analyzer::run_report(cache, smooth, out);
+/app/src/report.cpp:1:#include "kalman_analyzer/report.hpp"
+/app/src/report.cpp:5:namespace kalman_analyzer {
+/app/src/report.cpp:12:}  // namespace kalman_analyzer
+/app/src/smooth.cpp:1:#include "kalman_analyzer/smooth.hpp"
+/app/src/smooth.cpp:5:namespace kalman_analyzer {
+/app/src/smooth.cpp:12:}  // namespace kalman_analyzer
+/app/src/util.cpp:1:#include "kalman_analyzer/util.hpp"
+/app/src/util.cpp:8:namespace kalman_analyzer {
+/app/src/util.cpp:45:}  // namespace kalman_analyzer
+/app/include/kalman_analyzer/fetch.hpp:5:namespace kalman_analyzer {
+/app/include/kalman_analyzer/fetch.hpp:7:int run_fetch(const std::string &base_url, const std::string &out_dir);
+/app/include/kalman_analyzer/fetch.hpp:9:}  // namespace kalman_analyzer
+/app/include/kalman_analyzer/http.hpp:5:namespace kalman_analyzer {
+/app/include/kalman_analyzer/http.hpp:9:}  // namespace kalman_analyzer
+/app/include/kalman_analyzer/kalman.hpp:6:namespace kalman_analyzer {
+/app/include/kalman_analyzer/kalman.hpp:23:}  // namespace kalman_analyzer
+/app/include/kalman_analyzer/report.hpp:5:namespace kalman_analyzer {
+/app/include/kalman_analyzer/report.hpp:10:}  // namespace kalman_analyzer
+/app/include/kalman_analyzer/smooth.hpp:5:namespace kalman_analyzer {
+/app/include/kalman_analyzer/smooth.hpp:9:}  // namespace kalman_analyzer
+/app/include/kalman_analyzer/util.hpp:6:namespace kalman_analyzer {
+/app/include/kalman_analyzer/util.hpp:12:}  // namespace kalman_analyzer
+/app/src/fetch.cpp:1:#include "kalman_analyzer/fetch.hpp"
+/app/src/fetch.cpp:5:namespace kalman_analyzer {
+/app/src/fetch.cpp:7:int run_fetch(const std::string &, const std::string &) {
+/app/src/fetch.cpp:8:    std::cerr << "fetch not implemented\n";
+/app/src/fetch.cpp:12:}  // namespace kalman_analyzer
+/app/src/http.cpp:1:#include "kalman_analyzer/http.hpp"
+/app/src/http.cpp:6:namespace kalman_analyzer {
+/app/src/http.cpp:40:}  // namespace kalman_analyzer
+/app/src/kalman.cpp:1:#include "kalman_analyzer/kalman.hpp"
+/app/src/kalman.cpp:3:namespace kalman_analyzer {
+/app/src/kalman.cpp:20:}  // namespace kalman_analyzer
+/app/src/main.cpp:4:#include "kalman_analyzer/fetch.hpp"
+/app/src/main.cpp:5:#include "kalman_analyzer/report.hpp"
+/app/src/main.cpp:6:#include "kalman_analyzer/smooth.hpp"
+/app/src/main.cpp:13:        << "  kalman_analyzer fetch --base-url <url> --out-dir <path>\n"
+/app/src/main.cpp:14:        << "  kalman_analyzer smooth --cache-dir <path> --out-dir <path>\n"
+/app/src/main.cpp:15:        << "  kalman_analyzer report --cache-dir <path> --smooth-dir <path> --out <file>\n";
+/app/src/main.cpp:35:    if (cmd == "fetch") {
+/app/src/main.cpp:36:        const auto base = flag_value(argc, argv, "--base-url");
+/app/src/main.cpp:37:        const auto out = flag_value(argc, argv, "--out-dir");
+/app/src/main.cpp:42:        return kalman_analyzer::run_fetch(base, out);
+/app/src/main.cpp:46:        const auto out = flag_value(argc, argv, "--out-dir");
+/app/src/main.cpp:51:        return kalman_analyzer::run_smooth(cache, out);
+/app/src/main.cpp:61:        return kalman_analyzer::run_report(cache, smooth, out);
+/app/src/report.cpp:1:#include "kalman_analyzer/report.hpp"
+/app/src/report.cpp:5:namespace kalman_analyzer {
+/app/src/report.cpp:12:}  // namespace kalman_analyzer
+/app/src/smooth.cpp:1:#include "kalman_analyzer/smooth.hpp"
+/app/src/smooth.cpp:5:namespace kalman_analyzer {
+/app/src/smooth.cpp:12:}  // namespace kalman_analyzer
+/app/src/util.cpp:1:#include "kalman_analyzer/util.hpp"
+/app/src/util.cpp:8:namespace kalman_analyzer {
+/app/src/util.cpp:45:}  // namespace kalman_analyzer
+root@c9852f753c14:/app# ls -la /app/src 2>/dev/null || true
+total 28
+drwxrwxrwx  2 root root  125 May 26 11:36 .
+drwxrwxrwx 13 root root  184 May 26 11:37 ..
+-rwxrwxrwx  1 root root  239 May 26 11:36 fetch.cpp
+-rwxrwxrwx  1 root root 1137 May 26 11:36 http.cpp
+-rwxrwxrwx  1 root root  775 May 26 11:36 kalman.cpp
+-rwxrwxrwx  1 root root 1877 May 26 11:36 main.cpp
+-rwxrwxrwx  1 root root  263 May 26 11:36 report.cpp
+-rwxrwxrwx  1 root root  242 May 26 11:36 smooth.cpp
+-rwxrwxrwx  1 root root 1174 May 26 11:36 util.cpp
+root@c9852f753c14:/app# ls -la /app/include 2>/dev/null || true
+total 0
+drwxrwxrwx  3 root root  29 May 26 11:36 .
+drwxrwxrwx 13 root root 184 May 26 11:37 ..
+drwxrwxrwx  2 root root 109 May 26 11:36 kalman_analyzer
+root@c9852f753c14:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@c9852f753c14:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+[100%] Built target kalman_analyzer
+root@c9852f753c14:/app#

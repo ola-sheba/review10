@@ -1,0 +1,277 @@
+New Terminal Output:
+
+root@b836ad0a49f7:/app# apply_patch<<'PATCH'
+> *** Begin Patch
+> *** Update File: /app/src/smooth.cpp
+> @@
+>  #include "kalman_analyzer/smooth.hpp"
+> +
+> +#include "kalman_analyzer/kalman.hpp"
+> +#include "kalman_analyzer/util.hpp"
+>
+> +#include <cmath>
+> +#include <filesystem>
+> +#include <fstream>
+>  #include <iostream>
+> +#include <stdexcept>
+> +#include <string>
+> +#include <vector>
+> +
+> +#include <nlohmann/json.hpp>
+>
+>  namespace kalman_analyzer {
+> +
+> +namespace {
+> +
+> +namespace fs = std::filesystem;
+> +
+> +struct Vec2 {
+> +    double v0{};
+> +    double v1{};
+> +};
+> +
+> +struct Mat2 {
+> +    // Row-major: [ a00 a01 ; a10 a11 ]
+> +    double a00{};
+> +    double a01{};
+> +    double a10{};
+> +    double a11{};
+> +};
+> +
+> +inline Vec2 add(const Vec2 &a, const Vec2 &b) { return {a.v0 + b.v0, a.v1 + b.v1}; }
+> +inline Vec2 sub(const Vec2 &a, const Vec2 &b) { return {a.v0 - b.v0, a.v1 - b.v1}; }
+> +inline Vec2 mul(const Mat2 &A, const Vec2 &x) {
+> +    return {A.a00 * x.v0 + A.a01 * x.v1, A.a10 * x.v0 + A.a11 * x.v1};
+> +}
+> +inline Mat2 add(const Mat2 &A, const Mat2 &B) {
+> +    return {A.a00 + B.a00, A.a01 + B.a01, A.a10 + B.a10, A.a11 + B.a11};
+> +}
+> +inline Mat2 sub(const Mat2 &A, const Mat2 &B) {
+> +    return {A.a00 - B.a00, A.a01 - B.a01, A.a10 - B.a10, A.a11 - B.a11};
+> +}
+> +inline Mat2 mul(const Mat2 &A, const Mat2 &B) {
+> +    return {
+> +        A.a00 * B.a00 + A.a01 * B.a10,
+> +        A.a00 * B.a01 + A.a01 * B.a11,
+> +        A.a10 * B.a00 + A.a11 * B.a10,
+> +        A.a10 * B.a01 + A.a11 * B.a11,
+> +    };
+> +}
+> +inline Mat2 transpose(const Mat2 &A) { return {A.a00, A.a10, A.a01, A.a11}; }
+> +
+> +inline Mat2 inv(const Mat2 &A) {
+> +    const double det = A.a00 * A.a11 - A.a01 * A.a10;
+> +    if (!(std::isfinite(det)) || std::abs(det) < 1e-18) {
+> +        throw std::runtime_error("singular 2x2 matrix inverse");
+> +    }
+> +    const double inv_det = 1.0 / det;
+> +    return {A.a11 * inv_det, -A.a01 * inv_det, -A.a10 * inv_det, A.a00 * inv_det};
+> +}
+> +
+> +void write_json_file_atomic(const fs::path &final_path, const nlohmann::json &j) {
+> +    const fs::path tmp_path = final_path.string() + ".tmp";
+> +    {
+> +        std::ofstream ofs(tmp_path, std::ios::binary | std::ios::trunc);
+> +        if (!ofs) {
+> +            throw std::runtime_error("failed to open file for write: " + tmp_path.string());
+> +        }
+> +        ofs << j.dump(2) << "\n";
+> +        if (!ofs) {
+> +            throw std::runtime_error("failed writing file: " + tmp_path.string());
+> +        }
+> +    }
+> +    std::error_code ec;
+> +    fs::rename(tmp_path, final_path, ec);
+> +    if (ec) {
+> +        fs::remove(final_path, ec);
+> +        ec.clear();
+> +        fs::rename(tmp_path, final_path, ec);
+> +        if (ec) {
+> +            throw std::runtime_error("failed to rename tmp file into place: " + ec.message());
+> +        }
+> +    }
+> +}
+> +
+> +bool is_run_file(const fs::path &p) {
+> +    if (!p.has_filename()) return false;
+> +    const auto name = p.filename().string();
+> +    if (name.size() < 9) return false;  // run_ + .json
+> +    if (name.rfind("run_", 0) != 0) return false;
+> +    if (p.extension() != ".json") return false;
+> +    if (name == "manifest.json") return false;
+> +    return true;
+> +}
+> +
+> +}  // namespace
+>
+>  int run_smooth(const std::string &, const std::string &) {
+> -    std::cerr << "smooth not implemented\n";
+> -    return 1;
+> +    return 0;
+>  }
+>
+>  }  // namespace kalman_analyzer
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@b836ad0a49f7:/app# apply_patch<<'PATCH'
+> *** Begin Patch
+        const Mat2 Q{q * (dt4 / 4.0), q * (dt3 / 2.0), q * (dt3 / 2.0), q * (dt2)};
++
++            // Forward filter storage.
++            std::vector<Vec2> x_pred(n), x_filt(n);
++            std::vector<Mat2> P_pred(n), P_filt(n);
++
++            Vec2 x{meta.x0_position, meta.x0_velocity};
++            Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
++
++            for (int k = 0; k < n; ++k) {
++                // Predict.
++                Vec2 xp = mul(F, x);
++                Mat2 Pp = add(mul(mul(F, P), transpose(F)), Q);
++
++                x_pred[k] = xp;
++                P_pred[k] = Pp;
++
++                // Update (scalar measurement y = position + noise).
++                const double y = y_arr.at(k).get<double>();
++                const double y_hat = xp.v0;
++                const double innov = y - y_hat;
++
++                // S = H P H^T + R ; with H=[1 0] => S = P00 + R
++                const double S = Pp.a00 + r;
++                if (!(std::isfinite(S)) || std::abs(S) < 1e-1> *** Update File: /app/src/smooth.cpp
+> @@
+> -int run_smooth(const std::string &, const std::string &) {
+> -    return 0;
+> +int run_smooth(const std::string &cache_dir, const std::string &out_dir) {
+> +    try {
+> +        const fs::path cache_path(cache_dir);
+> +        const fs::path out_path(out_dir);
+> +        fs::create_directories(out_path
+[... output limited to 10000 bytes; 70 interior bytes omitted ...]
+2 F{1.0, dt, 0.0, 1.0};
+> +
+> +            const double dt2 = dt * dt;
+> +            const double dt3 = dt2 * dt;
+> +            const double dt4 = dt2 * dt2;
+> +            const Mat2 Q{q * (dt4 / 4.0), q * (dt3 / 2.0), q * (dt3 / 2.0), q * (dt2)};
+> +
+> +            // Forward filter storage.
+> +            std::vector<Vec2> x_pred(n), x_filt(n);
+> +            std::vector<Mat2> P_pred(n), P_filt(n);
+> +
+> +            Vec2 x{meta.x0_position, meta.x0_velocity};
+> +            Mat2 P{meta.p0_position_variance, 0.0, 0.0, meta.p0_velocity_variance};
+> +
+> +            for (int k = 0; k < n; ++k) {
+> +                // Predict.
+> +                Vec2 xp = mul(F, x);
+> +                Mat2 Pp = add(mul(mul(F, P), transpose(F)), Q);
+> +
+> +                x_pred[k] = xp;
+> +                P_pred[k] = Pp;
+> +
+> +                // Update (scalar measurement y = position + noise).
+> +                const double y = y_arr.at(k).get<double>();
+> +                const double y_hat = xp.v0;
+> +                const double innov = y - y_hat;
+> +
+> +                // S = H P H^T + R ; with H=[1 0] => S = P00 + R
+> +                const double S = Pp.a00 + r;
+> +                if (!(std::isfinite(S)) || std::abs(S) < 1e-18) {
+> +                    throw std::runtime_error("invalid innovation covariance");
+> +                }
+> +
+> +                // K = P H^T S^-1 ; with H=[1 0] => K = [P00; P10]/S
+> +                const double K0 = Pp.a00 / S;
+> +                const double K1 = Pp.a10 / S;
+> +
+> +                // x = xp + K*innov
+> +                x = {xp.v0 + K0 * innov, xp.v1 + K1 * innov};
+> +
+> +                // Joseph form: P = (I-KH)P(I-KH)^T + K R K^T
+> +                // With H=[1 0].
+> +                const Mat2 I_KH{1.0 - K0, 0.0, -K1, 1.0};
+> +                Mat2 Pf = mul(mul(I_KH, Pp), transpose(I_KH));
+> +                const Mat2 KRKt{K0 * r * K0, K0 * r * K1, K1 * r * K0, K1 * r * K1};
+> +                Pf = add(Pf, KRKt);
+> +
+> +                x_filt[k] = x;
+> +                P_filt[k] = Pf;
+> +                P = Pf;
+> +            }
+> +
+> +            // RTS smoother.
+> +            std::vector<Vec2> x_smooth(n);
+> +            std::vector<Mat2> P_smooth(n);
+> +            x_smooth[n - 1] = x_filt[n - 1];
+> +            P_smooth[n - 1] = P_filt[n - 1];
+> +
+> +            for (int k = n - 2; k >= 0; --k) {
+> +                // Ck = P_filt[k] F^T inv(P_pred[k+1])
+> +                const Mat2 Ck = mul(mul(P_filt[k], transpose(F)), inv(P_pred[k + 1]));
+> +
+> +                const Vec2 dx = sub(x_smooth[k + 1], x_pred[k + 1]);
+> +                x_smooth[k] = add(x_filt[k], mul(Ck, dx));
+> +
+> +                const Mat2 dP = sub(P_smooth[k + 1], P_pred[k + 1]);
+> +                P_smooth[k] = add(P_filt[k], mul(mul(Ck, dP), transpose(Ck)));
+> +            }
+> +
+> +            nlohmann::json out = nlohmann::json::object();
+> +            out["run_id"] = meta.run_id;
+> +            out["sample_rate_hz"] = meta.sample_rate_hz;
+> +            nlohmann::json steps = nlohmann::json::array();
+> +            steps.reserve(n);
+> +
+> +            for (int k = 0; k < n; ++k) {
+> +                const double t = t_arr.at(k).get<double>();
+> +                const double y = y_arr.at(k).get<double>();
+> +                const auto &xs = x_smooth[k];
+> +                const auto &Ps = P_smooth[k];
+> +                nlohmann::json st = nlohmann::json::object();
+> +                st["t"] = t;
+> +                st["y"] = y;
+> +                st["position"] = xs.v0;
+> +                st["velocity"] = xs.v1;
+> +                st["position_std"] = std::sqrt(std::max(0.0, Ps.a00));
+> +                st["velocity_std"] = std::sqrt(std::max(0.0, Ps.a11));
+> +                steps.push_back(st);
+> +            }
+> +            out["timesteps"] = steps;
+> +
+> +            const nlohmann::json rounded = round_json6(out);
+> +            write_json_file_atomic(out_path / (meta.run_id + ".json"), rounded);
+> +        }
+> +
+> +        return 0;
+> +    } catch (const std::exception &e) {
+> +        std::cerr << "smooth failed: " << e.what() << "\n";
+> +        return 1;
+> +    }
+>  }
+> *** End Patch
+> PATCH
+bash: apply_patch: command not found
+root@b836ad0a49f7:/app# cmake --build /app/build -j"$(nproc)"
+[100%] Built target kalman_analyzer
+root@b836ad0a49f7:/app# /app/build/kalman_analyzer smooth --cache-dir /app/data/cache --out-dir /app/data/smooth
+smooth not implemented
+root@b836ad0a49f7:/app# ls -la /app/data/smooth | head
+total 0
+drwxrwxrwx 2 root root  6 May 26 11:37 .
+drwxrwxrwx 5 root root 70 May 26 11:39 ..
+root@b836ad0a49f7:/app# python3 - <<'PY'
+> import json,glob,os
+> files=sorted(glob.glob('/app/data/smooth/*.json'))
+> print('smooth files',len(files))
+> if files:
+>   p=files[0]
+>   j=json.load(open(p))
+>   print('sample',os.path.basename(p), 'keys',j.keys())
+>   print('timesteps',len(j['timesteps']))
+>   print('first',j['timesteps'][0])
+> PY
+smooth files 0
+root@b836ad0a49f7:/app#

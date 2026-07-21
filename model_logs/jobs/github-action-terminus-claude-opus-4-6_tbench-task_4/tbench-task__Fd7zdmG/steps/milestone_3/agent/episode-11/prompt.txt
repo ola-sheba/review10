@@ -1,0 +1,15 @@
+New Terminal Output:
+ead -5
+root@affc6b86fa32:/app/build# curl -s http://127.0.0.1:5000/runs 2>&1 | head -5
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+root@affc6b86fa32:/app/build# ps aux | grep python
+root        64  0.0  0.2 156176 22460 pts/0    Sl+  11:37   0:00 /usr/bin/python3 /usr/bin/asciinema rec --stdin /logs/agent/recording.cast
+root        65  0.0  0.2  27976 16096 pts/0    S+   11:37   0:00 /usr/bin/python3 /usr/bin/asciinema rec --stdin /logs/agent/recording.cast
+root        66  0.0  0.2  27988 16664 pts/0    S+   11:37   0:00 /usr/bin/python3 /usr/bin/asciinema rec --stdin /logs/agent/recording.cast
+root      1994  0.2  0.4 228256 32040 ?        S    11:43   0:00 python3 app.py
+root      2797  0.0  0.0   3704  2016 pts/1    S+   11:45   0:00 grep python
+root@affc6b86fa32:/app/build#

@@ -1,0 +1,11 @@
+{
+  "analysis": "fetch is now implemented and working: it creates manifest.json and one JSON file per run_id, with consistent fetched_at_utc shared between manifest and per-run file; run_ids are sorted and run_count matches. Cache directory contains only manifest.json and run_*.json files. Remaining step is to mark milestone complete; optionally do a quick sanity check that per-run meta/series match live API (spot-check via curl/python) and ensure out-dir hygiene holds if extra files existed (already cleared at start).",
+  "plan": "Run a small verifier script: compare manifest api_version/seed/run_ids/run_count to live /api/v1/experiments response; for each run_id compare cached meta/series to live endpoints; and verify cache dir contains only expected files. If all OK, task is complete.",
+  "commands": [
+    {
+      "keystrokes": "python3 - <<'PY'\nimport json, os, urllib.request\nfrom pathlib import Path\nbase='http://127.0.0.1:5000'\nout=Path('/app/data/cache')\n\ndef getj(url):\n    with urllib.request.urlopen(url, timeout=10) as r:\n        return json.load(r)\n\nlive=getj(base+'/api/v1/experiments')\nmani=json.load(open(out/'manifest.json'))\nassert mani['api_version']==live['api_version']\nassert mani['seed']==live['seed']\nlive_ids=sorted([r['run_id'] for r in live['runs']])\nassert mani['run_ids']==live_ids\nassert mani['run_count']==len(live_ids)\n\n# hygiene\nexpected=set(['manifest.json']+[rid+'.json' for rid in live_ids])\nactual=set([p.name for p in out.iterdir()])\nassert actual==expected, (actual-expected, expected-actual)\n\n# per-run exactness\nfor rid in live_ids:\n    cached=json.load(open(out/(rid+'.json')))\n    assert cached['run_id']==rid\n    assert cached['fetched_at_utc']==mani['fetched_at_utc']\n    meta=getj(base+f'/api/v1/experiments/{rid}/meta')\n    series=getj(base+f'/api/v1/experiments/{rid}/series')\n    assert cached['meta']==meta\n    assert cached['series']==series\nprint('OK')\nPY\n",
+      "duration": 1.0
+    }
+  ],
+  "task_complete": true
+}

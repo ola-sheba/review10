@@ -1,0 +1,13 @@
+New Terminal Output:
+
+root@df83404faf07:/app/build# ls /app/
+CMakeLists.txt  build  config  data  docs  examples  include  lab_api  output  scripts  src  third_party
+root@df83404faf07:/app/build# ls /app/build/
+CMakeCache.txt  CMakeFiles  Makefile  cmake_install.cmake  kalman_analyzer
+root@df83404faf07:/app/build# ls /app/data/
+README.md  cache  ref_cache_m1  smooth
+root@df83404faf07:/app/build# ls /app/data/cache/
+manifest.json  run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@df83404faf07:/app/build# ls /app/data/smooth/
+run_alpha.json  run_beta.json  run_delta.json  run_gamma.json
+root@df83404faf07:/app/build#

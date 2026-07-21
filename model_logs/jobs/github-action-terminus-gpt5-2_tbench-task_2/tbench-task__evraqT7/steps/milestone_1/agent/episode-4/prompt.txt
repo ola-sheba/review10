@@ -1,0 +1,187 @@
+New Terminal Output:
+
+root@0e093f4f42d1:/app# cat > /app/src/fetch.cpp <<'EOF'
+> #include "kalman_analyzer/fetch.hpp"
+>
+> #include <algorithm>
+> #include <filesystem>
+> #include <fstream>
+> #include <iostream>
+> #include <stdexcept>
+> #include <string>
+> #include <vector>
+>
+> #include <nlohmann/json.hpp>
+>
+> #include "kalman_analyzer/http.hpp"
+> #include "kalman_analyzer/util.hpp"
+>
+> namespace fs = std::filesystem;
+>
+> namespace kalman_analyzer {
+> namespace {
+>
+> std::string strip_trailing_slashes(const std::string &s) {
+>     size_t end = s.size();
+>     while (end > 0 && s[end - 1] == '/') {
+>         --end;
+>     }
+>     return s.substr(0, end);
+> }
+>
+> void write_json_file(const fs::path &path, const nlohmann::json &j) {
+>     fs::create_directories(path.parent_path());
+>
+>     const fs::path tmp = path.string() + ".tmp";
+>     {
+>         std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+>         if (!out) {
+>             throw std::runtime_error("failed to open file for write: " + tmp.string());
+>         }
+>         out << j.dump(2) << "\n";
+>     }
+>
+>     std::error_code ec;
+>     fs::rename(tmp, path, ec);
+>     if (ec) {
+>         // Best-effort fallback for cross-device or existing-destination issues.
+>         ec.clear();
+>         fs::remove(path, ec);
+>         ec.clear();
+>         fs::rename(tmp, path, ec);
+>         if (ec) {
+>             throw std::runtime_error("failed to rename tmp file into place: " + path.string());
+>         }
+>     }
+> }
+>
+> }  // namespace
+>
+> int run_fetch(const std::string &base_url, const std::string &out_dir) {
+>     try {
+>         const std::string base = strip_trailing_slashes(base_url);
+>         if (base.empty()) {
+>             throw std::runtime_error("base_url is empty");
+>         }
+>         if (out_dir.empty()) {
+>             throw std::runtime_error("out_dir is empty");
+>         }
+>
+>         const std::string fetched_at = utc_now_iso();
+>
+>         // 1) GET /api/v1/experiments
+>         const auto experiments_body = http_get(base + "/api/v1/experiments");
+>         const auto experiments = nlohmann::json::parse(experiments_body);
+>         if (!experiments.is_object()) {
+>             throw std::runtime_error("experiments response is not an object");
+>         }
+>
+>         const std::string api_version = experiments.at("api_version").get<std::string>();
+>         const int seed = experiments.at("seed").get<int>();
+>
+>         const auto runs = experiments.at("runs");
+>         if (!runs.is_array()) {
+>             throw std::runtime_error("experiments.runs is not an array");
+>         }
+>
+>         std::vector<std::string> run_ids;
+>         run_ids.reserve(runs.size());
+>         for (const auto &r : runs) {
+>             run_ids.push_back(r.at("run_id").get<std::string>());
+>         }
+>         std::sort(run_ids.begin(), run_ids.end());
+>
+>         const fs::path out_path(out_dir);
+>         const fs::path tmp_path = out_path.string() + ".tmp";
+>
+>         // Hygiene guarantee: build a complete snapshot in tmp, then replace out_dir on success.
+>         std::error_code ec;
+>         fs::remove_all(tmp_path, ec);
+>         ec.clear();
+>         fs::create_directories(tmp_path, ec);
+>         if (ec) {
+>             throw std::runtime_error("failed to create tmp out dir: " + tmp_path.string());
+>         }
+>
+>         // 2) For each run_id, GET meta and series and write {run_id}.json
+>         for (const auto &run_id : run_ids) {
+>             const auto meta_body = http_get(base + "/api/v1/experiments/" + run_id + "/meta");
+>             const auto series_body = http_get(base + "/api/v1/experiments/" + run_id + "/series");
+>
+>             const auto meta = nlohmann::json::parse(meta_body);
+>             const auto series = nlohmann::json::parse(series_body);
+>
+>             nlohmann::json snap;
+>             snap["run_id"] = run_id;
+>             snap["meta"] = meta;
+>             snap["series"] = series;
+>             snap["fetched_at_utc"] = fetched_at;
+>
+>             write_json_file(tmp_path / (run_id + ".json"), snap);
+>         }
+>
+>         // Write manifest last.
+>         nlohmann::json manifest;
+>         manifest["fetched_at_utc"] = fetched_at;
+>         manifest["api_version"] = api_version;
+>         manifest["seed"] = seed;
+>         manifest["run_count"] = static_cast<int>(run_ids.size());
+>         manifest["run_ids"] = run_ids;
+>         write_json_file(tmp_path / "manifest.json", manifest);
+>
+>         // Replace out_dir with tmp snapshot.
+>         fs::remove_all(out_path, ec);
+>         ec.clear();
+>         fs::rename(tmp_path, out_path, ec);
+>         if (ec) {
+>             throw std::runtime_error("failed to move tmp dir into place: " + out_path.string());
+>         }
+>
+>         return 0;
+>     } catch (const std::exception &e) {
+>         std::cerr << "fetch failed: " << e.what() << "\n";
+>         return 1;
+>     }
+> }
+>
+> }  // namespace kalman_analyzer
+> EOF
+root@0e093f4f42d1:/app# cmake -S /app -B /app/build -DCMAKE_BUILD_TYPE=Release
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/build
+root@0e093f4f42d1:/app# cmake --build /app/build --target kalman_analyzer -j"$(nproc)"
+[ 12%] Building CXX object CMakeFiles/kalman_analyzer.dir/src/fetch.cpp.o
+[ 25%] Linking CXX executable kalman_analyzer
+[100%] Built target kalman_analyzer
+root@0e093f4f42d1:/app# /app/build/kalman_analyzer fetch --base-url http://127.0.0.1:5000 --out-dir /app/data/cache
+root@0e093f4f42d1:/app# ls -la /app/data/cache
+total 20
+drwxr-xr-x 2 root root  114 May 26 11:39 .
+drwxrwxrwx 4 root root   50 May 26 11:39 ..
+-rw-r--r-- 1 root root  188 May 26 11:39 manifest.json
+-rw-r--r-- 1 root root 2062 May 26 11:39 run_alpha.json
+-rw-r--r-- 1 root root 2055 May 26 11:39 run_beta.json
+-rw-r--r-- 1 root root 2040 May 26 11:39 run_delta.json
+-rw-r--r-- 1 root root 2136 May 26 11:39 run_gamma.json
+root@0e093f4f42d1:/app# python3 - <<'PY'
+> import json,glob,os
+> m=json.load(open('/app/data/cache/manifest.json'))
+> print('api_version',m['api_version'],'seed',m['seed'])
+> print('run_count',m['run_count'])
+> print('run_ids_sorted',m['run_ids']==sorted(m['run_ids']))
+> files=sorted([p for p in glob.glob('/app/data/cache/*.json') if os.path.basename(p)!='manifest.json'])
+> print('files',len(files))
+> assert len(files)==m['run_count']
+> if files:
+>   j=json.load(open(files[0]))
+>   print('per-run keys',sorted(j.keys()))
+>   print('fetched_at_match',j['fetched_at_utc']==m['fetched_at_utc'])
+> PY
+api_version v1 seed 42
+run_count 4
+run_ids_sorted True
+files 4
+per-run keys ['fetched_at_utc', 'meta', 'run_id', 'series']
+fetched_at_match True
+root@0e093f4f42d1:/app#

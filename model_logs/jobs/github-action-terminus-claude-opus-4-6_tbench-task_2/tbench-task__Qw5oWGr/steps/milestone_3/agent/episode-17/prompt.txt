@@ -1,0 +1,9 @@
+New Terminal Output:
+
+root@cd023a838ea8:/app/build# /app/build/kalman_analyzer fetch --base-url http://localhost:9999 --out-dir /tmp/test_fetch 2>&1; echo "fetch exit: $?"
+fetch error: curl perform failed
+fetch exit: 1
+root@cd023a838ea8:/app/build# /app/build/kalman_analyzer report --cache-dir /app/data/cache --smooth-dir /app/data/smooth --out /app/output/analysis_report.json
+; echo "report exit: $?"
+report exit: 0
+root@cd023a838ea8:/app/build#

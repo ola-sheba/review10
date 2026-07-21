@@ -1,0 +1,31 @@
+{
+  "analysis": "util.cpp already provides round6/round_json6 and utc_now_iso() matching the required timestamp format. We still need to inspect report.cpp (not shown here due to scroll) and adjust its logic to match Milestone 3: residual stats with divisor N, z-score handling std=0, anomaly interval detection (|z|>3, at least 3 consecutive, maximal), sorting, summary computation, and ensuring output floats are rounded to 6 decimals (likely via round_json6 on the final json before writing). Next step is to open src/report.cpp and related schemas fully, then patch.",
+  "plan": "1) Re-open src/report.cpp and report.hpp to see current implementation and what's missing/wrong. 2) Inspect example cache/smooth schemas for exact field paths: cache has series.t and series.y; smooth has timesteps[i].position. 3) Implement/adjust computations and interval extraction. 4) Ensure we iterate only cache files matching run_*.json (ignore manifest.json) and match smooth file by same basename in smooth-dir. 5) Ensure per-run object and summary match schema and sorting requirements. 6) Rebuild with cmake/make and run the milestone command to generate /app/output/analysis_report.json, then pretty-print a snippet to verify structure.",
+  "commands": [
+    {
+      "keystrokes": "sed -n '1,240p' src/report.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '240,520p' src/report.cpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "sed -n '1,220p' include/kalman_analyzer/report.hpp\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat examples/cache_schema.json\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "cat examples/smooth_schema.json\n",
+      "duration": 0.1
+    },
+    {
+      "keystrokes": "python3 - <<'PY'\nimport json\nprint('cache keys:', json.load(open('data/cache/run_alpha.json')).keys())\nprint('cache.series keys:', json.load(open('data/cache/run_alpha.json'))['series'].keys())\nprint('smooth keys:', json.load(open('data/smooth/run_alpha.json')).keys())\nprint('smooth.timesteps[0] keys:', json.load(open('data/smooth/run_alpha.json'))['timesteps'][0].keys())\nPY\n",
+      "duration": 1.0
+    }
+  ],
+  "task_complete": false
+}

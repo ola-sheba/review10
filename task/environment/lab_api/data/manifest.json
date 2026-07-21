@@ -1,0 +1,30 @@
+{
+  "runs": [
+    {
+      "run_id": "run_alpha",
+      "label": "thermal_probe_a",
+      "sample_rate_hz": 10.0,
+      "n_timesteps": 60
+    },
+    {
+      "run_id": "run_beta",
+      "label": "pressure_trace_b",
+      "sample_rate_hz": 5.0,
+      "n_timesteps": 60
+    },
+    {
+      "run_id": "run_gamma",
+      "label": "vibration_gamma",
+      "sample_rate_hz": 20.0,
+      "n_timesteps": 60
+    },
+    {
+      "run_id": "run_delta",
+      "label": "control_baseline",
+      "sample_rate_hz": 10.0,
+      "n_timesteps": 60
+    }
+  ],
+  "api_version": "v1",
+  "seed": 42
+}

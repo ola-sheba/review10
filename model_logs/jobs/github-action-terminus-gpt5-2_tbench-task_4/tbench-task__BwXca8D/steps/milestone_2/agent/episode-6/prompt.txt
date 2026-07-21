@@ -1,0 +1,23 @@
+Current terminal state:
+New Terminal Output:
+
+root@b2f19744462c:/app# cd /app/build && ctest --output-on-failure
+Test project /app/build
+No tests were found!!!
+root@b2f19744462c:/app/build# python3 - <<'PY'
+> import glob,os
+> cache=glob.glob('/app/data/cache/run_*.json')
+> smooth=glob.glob('/app/data/smooth/run_*.json')
+> print('cache',len(cache))
+> print('smooth',len(smooth))
+> print('missing',[os.path.basename(p) for p in cache if not os.path.exists('/app/data/smooth/'+os.path.basename(p))])
+> PY
+cache 4
+smooth 4
+missing []
+root@b2f19744462c:/app/build# /app/build/kalman_analyzer fetch 2>/dev/null; echo $?
+2
+root@b2f19744462c:/app/build#
+
+
+Are you sure you want to mark the task as complete? This will trigger your solution to be graded and you won't be able to make any further corrections. If so, include "task_complete": true in your JSON response again.
